@@ -256,7 +256,6 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
 
-    // LOINC codes for Video 1 target observations: Height, Blood Pressure, HDL, LDL
     var TARGET_OBSERVATIONS = [
       { key: "height", label: "Height", codes: ["8302-2"] },
       { key: "bp", label: "Blood Pressure", codes: ["85354-9", "55284-4"] },
@@ -344,18 +343,25 @@
       renderSafetyBanner(data);
       renderKeyObservations(data.targetedObservations, data.results);
 
-      var cleanConditions = filterClinicalConditions(data.problems);
+      var cleanProblems = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
+        return codeText(item.code);
+      }));
+      var cleanAllergies = uniqueStrings(data.allergies.map(function (item) {
+        return codeText(item.code);
+      }));
       var cleanMeds = deduplicateMedications(data.medications);
+      var cleanImmunizations = uniqueStrings(data.immunizations.map(function (item) {
+        return codeText(item.vaccineCode);
+      }));
 
-      fillList("problems", cleanConditions, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
+      fillList("problems", cleanProblems, function (name) { return name; });
+      fillList("allergies", cleanAllergies, function (name) { return name; });
       fillList("medications", cleanMeds, function (name) { return name; });
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
+      fillList("immunizations", cleanImmunizations, function (name) { return name; });
       fillList("results", data.results, resultLine);
     }
 
     function renderSafetyBanner(data) {
-      // 1. Allergies
       var allergyNames = uniqueStrings(data.allergies.map(function (item) {
         return codeText(item.code);
       }));
@@ -363,7 +369,6 @@
         ? allergyNames.join(", ")
         : "No known allergies recorded in sandbox";
 
-      // 2. High-alert medications (anticoagulants, antiplatelets, insulin, nitroglycerin, thrombolytics)
       var highAlertPattern = /warfarin|apixaban|rivaroxaban|clopidogrel|prasugrel|ticagrelor|aspirin|heparin|enoxaparin|alteplase|insulin|nitroglycerin|metoprolol|amiodarone/i;
       var allMedNames = deduplicateMedications(data.medications);
       var highAlertMeds = allMedNames.filter(function (name) { return highAlertPattern.test(name); });
@@ -371,13 +376,11 @@
         ? highAlertMeds.join(", ")
         : (allMedNames.length ? "None flagged (see full medication list below)" : "No active medications recorded");
 
-      // 3. Critical conditions (exclude social/employment/dental noise)
-      var clinicalConditions = filterClinicalConditions(data.problems).map(function (item) {
+      var clinicalConditions = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
         return codeText(item.code);
-      });
-      var uniqueConditions = uniqueStrings(clinicalConditions);
-      document.getElementById("safety-conditions").textContent = uniqueConditions.length
-        ? uniqueConditions.slice(0, 6).join("; ")
+      }));
+      document.getElementById("safety-conditions").textContent = clinicalConditions.length
+        ? clinicalConditions.slice(0, 6).join("; ")
         : "No acute or chronic conditions recorded";
     }
 
@@ -441,15 +444,26 @@
           return sys + "/" + dia + " mmHg";
         }
         return resource.component.map(function (c) {
-          return c.valueQuantity ? (roundNum(c.valueQuantity.value) + " " + (c.valueQuantity.unit || "")) : "";
-        }).filter(Boolean).join(" / ");
+          var compName = codeText(c.code);
+          var compVal = c.valueQuantity
+            ? (roundNum(c.valueQuantity.value) + " " + cleanUnit(c.valueQuantity.unit)).trim()
+            : (c.valueCodeableConcept ? codeText(c.valueCodeableConcept) : "");
+          return compName && compVal ? (compName + " = " + compVal) : compVal;
+        }).filter(Boolean).join("; ");
       }
 
       if (resource.valueQuantity && resource.valueQuantity.value != null) {
-        return roundNum(resource.valueQuantity.value) + (resource.valueQuantity.unit ? " " + resource.valueQuantity.unit : "");
+        var unit = cleanUnit(resource.valueQuantity.unit);
+        return (roundNum(resource.valueQuantity.value) + (unit ? " " + unit : "")).trim();
       }
+      if (resource.valueCodeableConcept) return codeText(resource.valueCodeableConcept);
       if (resource.valueString) return resource.valueString;
       return "Recorded";
+    }
+
+    function cleanUnit(unit) {
+      if (!unit) return "";
+      return unit.replace(/\{[^}]+\}/g, "").trim();
     }
 
     function roundNum(val) {
@@ -457,7 +471,7 @@
     }
 
     function filterClinicalConditions(conditions) {
-      var nonClinicalPattern = /employment|unemployed|education|school|social contact|stress|housing|finding|gingivitis|dental|caries|cerumen/i;
+      var nonClinicalPattern = /medication review due|employment|unemployed|education|school|social contact|stress|housing|finding|gingivitis|dental|caries|cerumen/i;
       var filtered = conditions.filter(function (item) {
         var text = codeText(item.code);
         return text && !nonClinicalPattern.test(text);

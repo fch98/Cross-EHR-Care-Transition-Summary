@@ -3,66 +3,266 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>Rural-to-Hub Emergency Handoff | SMART Patient Summary</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #0f4c81;
+      --alert-bg: #fef2f2;
+      --alert-border: #dc2626;
+      --alert-text: #7f1d1d;
+    }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0 auto;
+      max-width: 48rem;
+      line-height: 1.5;
+      padding: 1.5rem 1rem 3rem;
+    }
+    header {
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    h1 {
+      font-size: 1.45rem;
+      margin: 0;
+      color: var(--primary);
+    }
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0.25rem 0 0;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-top: 1rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    .safety-banner {
+      background: var(--alert-bg);
+      border: 1px solid #fecaca;
+      border-left: 5px solid var(--alert-border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-top: 1rem;
+    }
+    .safety-banner h2 {
+      color: var(--alert-text);
+      margin-top: 0;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .safety-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.65rem;
+    }
+    .safety-item strong {
+      color: var(--alert-text);
+      display: block;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+    .metric-box {
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 0.65rem 0.8rem;
+    }
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+      display: block;
+    }
+    .metric-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .metric-date {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: block;
+    }
+    h2 {
+      font-size: 1.08rem;
+      margin: 0 0 0.45rem;
+      color: var(--primary);
+    }
+    ul {
+      margin: 0.25rem 0 0;
+      padding-left: 1.25rem;
+    }
+    li {
+      margin-bottom: 0.25rem;
+    }
+    button, textarea {
+      font: inherit;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 0.55rem 1rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #0b3a63;
+    }
+    textarea {
+      width: 100%;
+      min-height: 6rem;
+      margin-top: 0.5rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.5rem;
+      box-sizing: border-box;
+    }
+    .error {
+      color: #8a1f1f;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 0.75rem;
+      border-radius: 6px;
+    }
+    .muted {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .btn-link {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      text-decoration: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    #qr {
+      display: none;
+      margin-top: 0.75rem;
+    }
   </style>
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <header>
+      <h1>Rural-to-Hub Emergency Transfer Summary</h1>
+      <p class="subtitle">SMART on FHIR Patient-Authorized Summary &amp; Specialist Handoff</p>
+    </header>
 
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
+    <section id="signed-out" class="card">
+      <p>Sign in with your patient health record to generate an International Patient Summary (IPS), review key vitals and lipid results, and create a scannable SMART Health Link for your receiving care team.</p>
+      <p>
+        <a href="./launch.html" class="btn-link">Sign in to Patient Record</a>
+        &nbsp;&nbsp;
+        <a href="./health.html" class="muted">System health check</a>
+      </p>
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
-      <p id="identity"></p>
+      <div class="card">
+        <h2>Patient Identity</h2>
+        <p id="identity" style="margin:0; font-weight:600;"></p>
+      </div>
 
-      <h2>Problems</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+      <section class="safety-banner" aria-label="Emergency Transfer Safety Summary">
+        <h2>Emergency Transfer Safety Highlights</h2>
+        <div class="safety-grid">
+          <div class="safety-item">
+            <strong>Allergies &amp; Adverse Reactions</strong>
+            <span id="safety-allergies"></span>
+          </div>
+          <div class="safety-item">
+            <strong>High-Alert Medications</strong>
+            <span id="safety-meds"></span>
+          </div>
+          <div class="safety-item">
+            <strong>Priority Clinical Conditions</strong>
+            <span id="safety-conditions"></span>
+          </div>
+        </div>
+      </section>
 
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
+      <div class="card">
+        <h2>Key Vitals &amp; Lipid Panel</h2>
+        <div id="key-observations" class="metrics-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Active &amp; Historical Problems</h2>
+        <ul id="problems"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Allergies &amp; Intolerances</h2>
+        <ul id="allergies"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Medications</h2>
+        <ul id="medications"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Immunizations</h2>
+        <ul id="immunizations"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Recent Laboratory &amp; Clinical Results</h2>
+        <ul id="results"></ul>
+      </div>
+
+      <section class="card">
+        <h2>SMART Health Link (Receiving Hub Handoff)</h2>
+        <p class="muted">Encrypts your International Patient Summary and hosts it on the public SHL demo server so a receiving emergency team or specialist can scan it immediately.</p>
         <p><button id="share" type="button">Create health link</button></p>
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
 
-      <p><a href="./" id="sign-out">Sign out</a></p>
+      <p style="margin-top:1.25rem;"><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
     <p id="error" class="error" hidden></p>
   </main>
+
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
+
+    // LOINC codes for Video 1 target observations: Height, Blood Pressure, HDL, LDL
+    var TARGET_OBSERVATIONS = [
+      { key: "height", label: "Height", codes: ["8302-2"] },
+      { key: "bp", label: "Blood Pressure", codes: ["85354-9", "55284-4"] },
+      { key: "hdl", label: "HDL Cholesterol", codes: ["2085-9"] },
+      { key: "ldl", label: "LDL Cholesterol", codes: ["18262-6", "2089-1", "13457-7"] }
+    ];
 
     FHIR.oauth2.ready()
       .then(loadSummary)
@@ -83,17 +283,20 @@
       });
     });
 
-    // The sandbox does not implement Patient/$summary. These reads are the
-    // sections of an International Patient Summary, scoped to the signed-in patient.
     function loadSummary(client) {
       var id = client.patient.id;
+      var targetCodes = TARGET_OBSERVATIONS.reduce(function (acc, item) {
+        return acc.concat(item.codes);
+      }, []).join(",");
+
       return Promise.all([
         client.patient.read(),
-        search(client, "Condition", id),
-        search(client, "AllergyIntolerance", id),
-        search(client, "MedicationRequest", id),
-        search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Condition", id, 50),
+        search(client, "AllergyIntolerance", id, 50),
+        search(client, "MedicationRequest", id, 50),
+        search(client, "Immunization", id, 50),
+        search(client, "Observation", id, 30, "&_sort=-date"),
+        searchByCode(client, "Observation", id, targetCodes)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -101,14 +304,25 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: rows[5],
+          targetedObservations: rows[6]
         };
         return summary;
       });
     }
 
-    function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
+    function search(client, type, patientId, count, extraParams) {
+      var url = type + "?patient=" + encodeURIComponent(patientId) + "&_count=" + (count || 20) + (extraParams || "");
+      return client.request(url)
+        .then(function (bundle) {
+          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+        })
+        .catch(function () { return []; });
+    }
+
+    function searchByCode(client, type, patientId, codesCsv) {
+      var url = type + "?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codesCsv) + "&_sort=-date&_count=20";
+      return client.request(url)
         .then(function (bundle) {
           return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
         })
@@ -118,18 +332,155 @@
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
+
       var patient = data.patient;
       document.getElementById("identity").textContent = [
         formatName(patient),
-        patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
+        capitalize(patient.gender) || "Gender not recorded",
+        formatReadableDate(patient.birthDate),
         formatAge(patient.birthDate)
-      ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
+      ].join("  •  ");
+
+      renderSafetyBanner(data);
+      renderKeyObservations(data.targetedObservations, data.results);
+
+      var cleanConditions = filterClinicalConditions(data.problems);
+      var cleanMeds = deduplicateMedications(data.medications);
+
+      fillList("problems", cleanConditions, function (item) { return codeText(item.code); });
       fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
+      fillList("medications", cleanMeds, function (name) { return name; });
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
+    }
+
+    function renderSafetyBanner(data) {
+      // 1. Allergies
+      var allergyNames = uniqueStrings(data.allergies.map(function (item) {
+        return codeText(item.code);
+      }));
+      document.getElementById("safety-allergies").textContent = allergyNames.length
+        ? allergyNames.join(", ")
+        : "No known allergies recorded in sandbox";
+
+      // 2. High-alert medications (anticoagulants, antiplatelets, insulin, nitroglycerin, thrombolytics)
+      var highAlertPattern = /warfarin|apixaban|rivaroxaban|clopidogrel|prasugrel|ticagrelor|aspirin|heparin|enoxaparin|alteplase|insulin|nitroglycerin|metoprolol|amiodarone/i;
+      var allMedNames = deduplicateMedications(data.medications);
+      var highAlertMeds = allMedNames.filter(function (name) { return highAlertPattern.test(name); });
+      document.getElementById("safety-meds").textContent = highAlertMeds.length
+        ? highAlertMeds.join(", ")
+        : (allMedNames.length ? "None flagged (see full medication list below)" : "No active medications recorded");
+
+      // 3. Critical conditions (exclude social/employment/dental noise)
+      var clinicalConditions = filterClinicalConditions(data.problems).map(function (item) {
+        return codeText(item.code);
+      });
+      var uniqueConditions = uniqueStrings(clinicalConditions);
+      document.getElementById("safety-conditions").textContent = uniqueConditions.length
+        ? uniqueConditions.slice(0, 6).join("; ")
+        : "No acute or chronic conditions recorded";
+    }
+
+    function renderKeyObservations(targeted, fallbackResults) {
+      var container = document.getElementById("key-observations");
+      container.textContent = "";
+      var pool = (targeted || []).concat(fallbackResults || []);
+
+      TARGET_OBSERVATIONS.forEach(function (target) {
+        var match = findLatestByLoinc(pool, target.codes);
+        var box = document.createElement("div");
+        box.className = "metric-box";
+
+        var label = document.createElement("span");
+        label.className = "metric-label";
+        label.textContent = target.label;
+
+        var value = document.createElement("span");
+        value.className = "metric-value";
+        value.textContent = match ? formatObservationValue(match) : "Not recorded";
+
+        var dateSpan = document.createElement("span");
+        dateSpan.className = "metric-date";
+        dateSpan.textContent = (match && match.effectiveDateTime)
+          ? "Recorded: " + formatReadableDate(match.effectiveDateTime.slice(0, 10))
+          : "";
+
+        box.appendChild(label);
+        box.appendChild(value);
+        if (dateSpan.textContent) box.appendChild(dateSpan);
+        container.appendChild(box);
+      });
+    }
+
+    function findLatestByLoinc(observations, loincList) {
+      var matches = observations.filter(function (obs) {
+        var codings = (obs.code && obs.code.coding) || [];
+        return codings.some(function (c) { return loincList.indexOf(c.code) !== -1; });
+      });
+      matches.sort(function (a, b) {
+        return (b.effectiveDateTime || "").localeCompare(a.effectiveDateTime || "");
+      });
+      return matches[0] || null;
+    }
+
+    function formatObservationValue(resource) {
+      // Handle Blood Pressure components (Systolic 8480-6 / Diastolic 8462-4)
+      if (Array.isArray(resource.component) && resource.component.length) {
+        var sys = null;
+        var dia = null;
+        resource.component.forEach(function (comp) {
+          var codes = ((comp.code && comp.code.coding) || []).map(function (c) { return c.code; });
+          if (codes.indexOf("8480-6") !== -1 && comp.valueQuantity) {
+            sys = Math.round(comp.valueQuantity.value);
+          }
+          if (codes.indexOf("8462-4") !== -1 && comp.valueQuantity) {
+            dia = Math.round(comp.valueQuantity.value);
+          }
+        });
+        if (sys !== null && dia !== null) {
+          return sys + "/" + dia + " mmHg";
+        }
+        return resource.component.map(function (c) {
+          return c.valueQuantity ? (roundNum(c.valueQuantity.value) + " " + (c.valueQuantity.unit || "")) : "";
+        }).filter(Boolean).join(" / ");
+      }
+
+      if (resource.valueQuantity && resource.valueQuantity.value != null) {
+        return roundNum(resource.valueQuantity.value) + (resource.valueQuantity.unit ? " " + resource.valueQuantity.unit : "");
+      }
+      if (resource.valueString) return resource.valueString;
+      return "Recorded";
+    }
+
+    function roundNum(val) {
+      return typeof val === "number" ? Number(val.toFixed(1)) : val;
+    }
+
+    function filterClinicalConditions(conditions) {
+      var nonClinicalPattern = /employment|unemployed|education|school|social contact|stress|housing|finding|gingivitis|dental|caries|cerumen/i;
+      var filtered = conditions.filter(function (item) {
+        var text = codeText(item.code);
+        return text && !nonClinicalPattern.test(text);
+      });
+      return filtered.length ? filtered : conditions;
+    }
+
+    function deduplicateMedications(medRequests) {
+      var names = medRequests.map(medicationName).filter(function (name) {
+        return name && name !== "Medication";
+      });
+      return uniqueStrings(names);
+    }
+
+    function uniqueStrings(arr) {
+      var seen = {};
+      return arr.filter(function (item) {
+        var clean = (item || "").trim();
+        var key = clean.toLowerCase();
+        if (!clean || seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
     }
 
     function fillList(id, items, label) {
@@ -224,7 +575,7 @@
         subject: { reference: "urn:uuid:" + patient.id },
         date: new Date().toISOString(),
         title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
+        author: [{ display: "Rural-to-Hub Emergency Handoff App" }],
         section: [
           section("Problems", "11450-4", problems),
           section("Allergies and intolerances", "48765-2", allergies),
@@ -277,12 +628,7 @@
 
     function resultLine(resource) {
       var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
+      return name + ": " + formatObservationValue(resource);
     }
 
     function formatName(patient) {
@@ -294,8 +640,20 @@
       return (given + " " + (name.family || "")).trim() || "Name not recorded";
     }
 
+    function formatReadableDate(isoDate) {
+      if (!isoDate) return "Birth date not recorded";
+      var parts = isoDate.split("-");
+      if (parts.length < 3) return isoDate;
+      var months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      var monthName = months[Number(parts[1]) - 1] || parts[1];
+      return monthName + " " + Number(parts[2]) + ", " + parts[0];
+    }
+
     function formatAge(birthDate) {
-      if (!birthDate) return "age not recorded";
+      if (!birthDate) return "Age not recorded";
       var parts = birthDate.split("-");
       var year = Number(parts[0]);
       var month = Number(parts[1] || 1) - 1;
@@ -303,7 +661,12 @@
       var today = new Date();
       var age = today.getFullYear() - year;
       if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years";
+      return age + " years old";
+    }
+
+    function capitalize(str) {
+      if (!str) return "";
+      return str.charAt(0).toUpperCase() + str.slice(1);
     }
 
     function base64url(value) {

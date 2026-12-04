@@ -358,7 +358,7 @@
       fillList("allergies", cleanAllergies, function (name) { return name; });
       fillList("medications", cleanMeds, function (name) { return name; });
       fillList("immunizations", cleanImmunizations, function (name) { return name; });
-      fillList("results", data.results, resultLine);
+      var clinicalResults = data.results.filter(function (obs) {   return !/prapare|protocol for responding/i.test(codeText(obs.code)); }); fillList("results", clinicalResults, resultLine);
     }
 
     function renderSafetyBanner(data) {

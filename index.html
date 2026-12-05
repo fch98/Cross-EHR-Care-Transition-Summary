@@ -760,6 +760,9 @@
       <div class="card">
         <h2>Selected Patient</h2>
         <div id="patient-identity" style="font-weight: 600; font-size: 1rem;">Loading patient record...</div>
+        <div id="patient-preferred-pharmacy-badge" class="badge-context" style="background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; margin-top: 8px;">
+          Patient's Preferred Local Pharmacy: Loading...
+        </div>
       </div>
 
       <div class="safety-card">
@@ -821,27 +824,16 @@
           Generates two role-scoped encrypted HL7 SMART Health Links (<code>api.vaxx.link</code> + <code>viewer.tcpdev.org/shlink.html</code>) following HIPAA Minimum Necessary principles: <strong>QR #1</strong> shares the full International Patient Summary (IPS) with the receiving clinician, while <strong>QR #2</strong> packages only actionable new/changed prescriptions, stop orders, dispensing quantities, and allergy alerts for the patient's local retail pharmacy.
         </p>
 
-        <!-- Local Pharmacy Destination Selector for Cross-Network e-Prescription Transfer -->
+        <!-- Patient-Specific Local Pharmacy Destination Selector -->
         <div class="pharmacy-routing-box">
           <h3>Destination Local Retail Pharmacy (For Cross-Network e-Prescription Transfer)</h3>
           <p style="margin: 0 0 10px; font-size: 0.84rem; color: #134e4a;">
-            When an external hospital or specialty center is not connected to the patient's neighborhood pharmacy, select the receiving pharmacy below to embed dispensing instructions, prescriber details, and discontinue orders into QR #2.
+            Automatically matched to the patient's pharmacy on file, or choose another neighborhood pharmacy below to embed dispensing instructions, prescriber details, and discontinue orders into QR #2.
           </p>
           <div class="pharmacy-grid">
             <div>
               <label for="pharmacy-select" style="font-size: 0.84rem;">Receiving Local Pharmacy</label>
-              <select id="pharmacy-select" style="margin-bottom: 6px;">
-                <option value="Mesa Valley Hometown Pharmacy — 412 Main St, Mesa Valley, TX (NCPDP: 4589210)">
-                  Mesa Valley Hometown Pharmacy (412 Main St — Local Independent)
-                </option>
-                <option value="H-E-B Pharmacy #418 — 1090 Hwy 90 West, Mesa Valley, TX (NCPDP: 4591034)">
-                  H-E-B Pharmacy #418 (1090 Hwy 90 West)
-                </option>
-                <option value="CVS Pharmacy #07412 — 850 Ranch Rd, Mesa Valley, TX (NCPDP: 4577821)">
-                  CVS Pharmacy #07412 (850 Ranch Rd)
-                </option>
-                <option value="custom">Other / Enter Custom Neighborhood Pharmacy...</option>
-              </select>
+              <select id="pharmacy-select" style="margin-bottom: 6px;"></select>
             </div>
             <div id="custom-pharmacy-wrap" class="hidden">
               <label for="custom-pharmacy-input" style="font-size: 0.84rem;">Custom Pharmacy Name &amp; Address</label>
@@ -947,8 +939,83 @@
     let selectedMesaValleyDoctorName = "";
 
     // ==========================================
+    // PER-PATIENT & PER-NETWORK PHARMACY ASSIGNMENTS
+    // ==========================================
+    const networkPharmacyPools = {
+      mesa_valley: [
+        "Hometown Community Pharmacy — 412 Main St (NCPDP: 4589210)",
+        "Valley Care Apothecary — 1090 Hwy 90 West (NCPDP: 4591034)",
+        "Cornerstone Family Pharmacy — 850 Ranch Rd (NCPDP: 4577821)"
+      ],
+      metro: [
+        "Metro Central Pharmacy — 640 Midtown Blvd, Suite 110 (NCPDP: 4512088)",
+        "Brookside Neighborhood Pharmacy — 215 Westheimer Rd (NCPDP: 4529411)",
+        "Parkway Apothecary & Compounding — 905 Kirby Dr (NCPDP: 4533109)"
+      ],
+      urban: [
+        "Medical Center Outpatient Pharmacy — 1200 Hermann Plaza (NCPDP: 4560192)",
+        "Bayou City Community Rx — 480 Fannin St (NCPDP: 4564820)",
+        "St. Luke's Plaza Apothecary — 770 Holcombe Blvd (NCPDP: 4568934)"
+      ],
+      sandbox: [
+        "Harborview Community Pharmacy — 310 Harbor Way (NCPDP: 4541102)",
+        "Oakridge Neighborhood Rx — 742 Oakridge Ave (NCPDP: 4548290)",
+        "Sunrise Family Apothecary — 155 Sunrise Blvd (NCPDP: 4550918)"
+      ]
+    };
+
+    function getPharmacyPoolForActiveSystem() {
+      const facilityName = (sessionStorage.getItem("selectedFacility") || "").toLowerCase();
+      if (facilityName.includes("mesa valley")) return networkPharmacyPools.mesa_valley;
+      if (facilityName.includes("metro")) return networkPharmacyPools.metro;
+      if (facilityName.includes("urban")) return networkPharmacyPools.urban;
+      return networkPharmacyPools.sandbox;
+    }
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = (h * 31 + str.charCodeAt(i)) >>> 0;
+      }
+      return h;
+    }
+
+    function assignPharmaciesForPatient(patientName, patientId, explicitDefaultPharmacy) {
+      const pool = getPharmacyPoolForActiveSystem();
+      const idx = hashString(`${patientName}|${patientId}`) % pool.length;
+      const patientOwnPharmacy = explicitDefaultPharmacy || pool[idx];
+
+      // Build clean 3-item list + custom option, putting the patient's own pharmacy first
+      const optionsList = [patientOwnPharmacy];
+      pool.forEach(p => {
+        if (p !== patientOwnPharmacy) optionsList.push(p);
+      });
+
+      pharmacySelect.innerHTML = "";
+      optionsList.forEach((pharm, i) => {
+        const opt = document.createElement("option");
+        opt.value = pharm;
+        const shortLabel = pharm.split("(NCPDP")[0].trim();
+        opt.textContent = i === 0 ? `${shortLabel} (Patient's Preferred Pharmacy)` : shortLabel;
+        pharmacySelect.appendChild(opt);
+      });
+
+      const customOpt = document.createElement("option");
+      customOpt.value = "custom";
+      customOpt.textContent = "Other / Enter Custom Neighborhood Pharmacy...";
+      pharmacySelect.appendChild(customOpt);
+
+      customPharmacyWrap.classList.add("hidden");
+
+      const badge = document.getElementById("patient-preferred-pharmacy-badge");
+      if (badge) {
+        badge.textContent = `Patient's Preferred Local Pharmacy: ${patientOwnPharmacy.split("—")[0].trim()}`;
+      }
+    }
+
+    // ==========================================
     // MESA VALLEY CLINICIANS & PATIENTS ROSTER
-    // (Includes Actionable Pharmacy Dispensing Orders)
+    // (Each patient has their own assigned pharmacy)
     // ==========================================
     const mesaValleyRoster = {
       dr_jenkins: {
@@ -962,9 +1029,10 @@
             family: "Miller",
             gender: "male",
             birthDate: "1961-04-12",
+            preferredPharmacy: "Hometown Community Pharmacy — 412 Main St (NCPDP: 4589210)",
             allergies: "Penicillin (Hives / Severe Rash)",
             outboundMedsHighlight: "Furosemide 20 mg Oral Tablet (Rural Baseline), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
-            returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Doubled at Urban Cardiology Hub vs. 20 mg Mesa Valley record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
+            returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Doubled at Urban Cardiology Hub vs. 20 mg Clinic record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
             conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (dyspnea, bilateral +2 pitting edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
             vitals: {
               height: { val: "175.3 cm", num: 175.3, unit: "cm", code: "8302-2", display: "Body Height", dateIso: "2026-10-18T14:30:00Z", date: "Recorded: October 18, 2026" },
@@ -979,7 +1047,7 @@
               "Hyperlipidemia"
             ],
             outboundMedsList: [
-              "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily (Mesa Valley Clinic Baseline)",
+              "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily (Clinic Baseline)",
               "Empagliflozin (Jardiance) 10 mg Oral Tablet — Take 1 tablet by mouth every morning",
               "Metoprolol Succinate ER 50 mg Oral Tablet — Take 1 tablet by mouth daily",
               "Atorvastatin 40 mg Oral Tablet — Take 1 tablet by mouth at bedtime"
@@ -1041,6 +1109,7 @@
             family: "Rostova",
             gender: "female",
             birthDate: "1968-09-23",
+            preferredPharmacy: "Valley Care Apothecary — 1090 Hwy 90 West (NCPDP: 4591034)",
             allergies: "Sulfonamides / Sulfa Drugs (Anaphylaxis Risk)",
             outboundMedsHighlight: "Metformin HCl 1000 mg Oral Tablet BID, Glipizide ER 10 mg Oral Tablet, Lisinopril 20 mg Oral Tablet",
             returnMedsHighlight: "Insulin Glargine 22 Units SubQ Bedtime — NEW DISCHARGE INSULIN (Glipizide discontinued at Urban Center; monitor fasting glucose)",
@@ -1136,6 +1205,7 @@
             family: "Chen",
             gender: "male",
             birthDate: "1957-02-14",
+            preferredPharmacy: "Cornerstone Family Pharmacy — 850 Ranch Rd (NCPDP: 4577821)",
             allergies: "Aspirin (Bronchospasm / Asthma Exacerbation)",
             outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
             returnMedsHighlight: "Prednisone 40 mg Oral Taper — NEW DISCHARGE STEROID BURST (5-day taper; pulse oximetry & pulmonary follow-up in 72h)",
@@ -1303,7 +1373,6 @@
         const mvPat = window.activeMesaValleyPatient;
         return currentMode === "outbound" ? mvPat.outboundPharmacyOrders : mvPat.returnPharmacyOrders;
       }
-      // For live sandbox patients, filter to active MedicationRequests only (excluding stopped/completed/entered-in-error)
       const activeMeds = currentLiveMeds.filter(m => !m.status || m.status === "active");
       const sourceList = activeMeds.length ? activeMeds : currentLiveMeds;
       return sourceList.map(m => {
@@ -1439,6 +1508,7 @@
 
       activeFacilityLabel.textContent = `Connected: ${facilityName}`;
       document.getElementById("patient-identity").textContent = pat.name;
+      assignPharmaciesForPatient(pat.name, pat.id, pat.preferredPharmacy);
       document.getElementById("safety-allergies").textContent = pat.allergies;
       document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
 
@@ -1533,6 +1603,7 @@
         const family = nameObj.family || "";
         currentPatientName = `${given} ${family}`.trim() || "Unknown Patient";
         document.getElementById("patient-identity").textContent = currentPatientName;
+        assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
 
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
         currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource);
@@ -1634,7 +1705,6 @@
       const orders = getActionablePharmacyOrders();
       const patientEntry = wrapEntry({ ...currentPatientResource });
 
-      // Include AllergyIntolerance so the receiving retail pharmacist can run drug-allergy checks
       let allergyEntries = [];
       if (!isLiveFhir && window.activeMesaValleyPatient) {
         allergyEntries.push(wrapEntry({
@@ -1957,7 +2027,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Cross-Network Pharmacy e-Prescription QR Codes Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Per-Patient Preferred Pharmacies, 5-Min HIPAA Auto-Logoff & Cross-Network e-Prescription QR Codes Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }

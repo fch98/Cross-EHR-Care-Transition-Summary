@@ -365,22 +365,22 @@
     <section id="launch-view" class="card">
       <h2>Select Your Health System or FHIR Sandbox</h2>
       <p class="desc">
-        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below, then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate a scannable SMART Health Link.
+        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below (listed alphabetically), then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate a scannable SMART Health Link.
       </p>
 
-      <label for="facility-select">Participating Health System / Endpoint</label>
+      <label for="facility-select">Participating Health System / Endpoint (A–Z)</label>
       <select id="facility-select">
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Regional SMART on FHIR R4 Sandbox">
-          Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
-        </option>
         <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)">
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
-          Urban Medical Center &amp; Cardiology Hub (Epic FHIR)
-        </option>
         <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
           Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
+        </option>
+        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Regional SMART on FHIR R4 Sandbox" selected>
+          Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
+        </option>
+        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
+          Urban Medical Center &amp; Cardiology Hub (Epic FHIR)
         </option>
       </select>
       <div class="helper-note">
@@ -415,8 +415,8 @@
       </div>
 
       <div class="card">
-        <h2>Patient Identity</h2>
-        <div id="patient-identity" style="font-weight: 600; font-size: 1rem;">Loading patient demographics...</div>
+        <h2>Selected Patient</h2>
+        <div id="patient-identity" style="font-weight: 600; font-size: 1rem;">Loading patient record...</div>
       </div>
 
       <div class="safety-card">
@@ -518,7 +518,7 @@
     }
 
     const sampleData = {
-      identity: "Robert M. • Male • May 14, 1954 • 72 years old",
+      identity: "Robert M. (Sample Case)",
       allergies: "Penicillin (Hives / Severe Rash)",
       outboundMedsHighlight: "Furosemide 20 mg Oral Tablet (Baseline Outpatient Dose), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
       returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Increased at Receiving Care Center vs. 20 mg Referring Clinic record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
@@ -619,14 +619,6 @@
       summaryView.classList.remove("hidden");
     }
 
-    function calculateAge(birthDateStr) {
-      if (!birthDateStr) return "";
-      const dob = new Date(birthDateStr);
-      const diff = Date.now() - dob.getTime();
-      const age = Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
-      return `${age} years old`;
-    }
-
     function formatDate(dateStr) {
       if (!dateStr) return "Date not recorded";
       const d = new Date(dateStr);
@@ -645,17 +637,13 @@
       updateDirectionUI("outbound");
 
       try {
-        // 1. Patient Demographics
+        // 1. Patient Name (minimal header display)
         const patient = await client.patient.read();
         const nameObj = (patient.name && patient.name[0]) || {};
         const given = (nameObj.given || []).join(" ");
         const family = nameObj.family || "";
         currentPatientName = `${given} ${family}`.trim() || "Unknown Patient";
-        const gender = patient.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : "Unknown";
-        const dobFormatted = formatDate(patient.birthDate);
-        const ageText = calculateAge(patient.birthDate);
-        document.getElementById("patient-identity").textContent =
-          `${currentPatientName} • ${gender} • ${dobFormatted}${ageText ? " • " + ageText : ""}`;
+        document.getElementById("patient-identity").textContent = currentPatientName;
 
         // 2. Allergies
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
@@ -789,7 +777,10 @@
       shlBox.classList.remove("hidden");
     });
 
+    // Clear saved OAuth session so "Switch Health System / Re-Launch" actually returns to the selector
     document.getElementById("btn-switch-system").addEventListener("click", () => {
+      sessionStorage.clear();
+      localStorage.removeItem("SMART_KEY");
       window.location.href = window.location.origin + window.location.pathname;
     });
 

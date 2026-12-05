@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rural-to-Hub Emergency Handoff | SMART Patient Summary</title>
+  <title>Rural-to-Hub Transfer Summary | SMART Patient Summary</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
@@ -47,59 +47,40 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 1rem 1.25rem;
+      padding: 1.15rem 1.35rem;
       margin-top: 1rem;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
-    .org-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 0.9rem;
-      margin-top: 0.9rem;
+    .form-group {
+      margin-top: 1rem;
     }
-    .org-card {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border: 1.5px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 1rem 1.1rem;
-      background: #f8fafc;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .org-card:hover {
-      border-color: var(--primary);
-      box-shadow: 0 3px 10px rgba(15, 76, 129, 0.08);
-    }
-    .org-title {
-      font-weight: 700;
-      font-size: 1.05rem;
+    .form-label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 0.4rem;
       color: var(--text);
-      margin: 0 0 0.25rem;
     }
-    .org-meta {
+    select.org-select {
+      width: 100%;
+      padding: 0.65rem 0.75rem;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      cursor: pointer;
+    }
+    select.org-select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+    }
+    .org-helper {
       font-size: 0.85rem;
       color: var(--muted);
-      margin: 0 0 0.9rem;
-    }
-    .org-tag {
-      display: inline-block;
-      font-size: 0.72rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      padding: 0.15rem 0.5rem;
-      border-radius: 4px;
-      margin-bottom: 0.45rem;
-      width: fit-content;
-    }
-    .tag-rural {
-      background: #ccfbf1;
-      color: #115e59;
-    }
-    .tag-sandbox {
-      background: #e0f2fe;
-      color: #075985;
+      margin: 0.45rem 0 0;
+      min-height: 1.3rem;
     }
     .demo-banner {
       background: #f0fdfa;
@@ -185,7 +166,7 @@
       color: #fff;
       border: none;
       border-radius: 6px;
-      padding: 0.55rem 1rem;
+      padding: 0.6rem 1.15rem;
       cursor: pointer;
       font-weight: 600;
     }
@@ -210,9 +191,9 @@
     .action-row {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.65rem;
+      gap: 0.75rem;
       align-items: center;
-      margin-top: 0.85rem;
+      margin-top: 1rem;
     }
     .patient-search {
       width: 100%;
@@ -277,19 +258,6 @@
       color: var(--muted);
       font-size: 0.92rem;
     }
-    .btn-link {
-      display: inline-block;
-      background: var(--primary);
-      color: #fff;
-      text-decoration: none;
-      padding: 0.55rem 1rem;
-      border-radius: 6px;
-      font-weight: 600;
-      text-align: center;
-    }
-    .btn-link:hover {
-      background: #0b3a63;
-    }
     #qr {
       display: none;
       margin-top: 0.75rem;
@@ -299,42 +267,29 @@
 <body>
   <main>
     <header>
-      <h1>Rural-to-Hub Emergency Transfer Summary</h1>
+      <h1>Rural-to-Hub Transfer Summary</h1>
       <p class="subtitle">SMART on FHIR Patient-Authorized Summary &amp; Specialist Handoff</p>
     </header>
 
     <section id="signed-out" class="card">
       <h2>Select Your Health System</h2>
-      <p class="muted" style="margin:0;">Choose a participating health system to access patient records, generate an International Patient Summary (IPS), and create a scannable SMART Health Link for receiving care teams.</p>
+      <p class="muted" style="margin:0;">Choose your participating health system from the directory below, then sign in to view the patient list, generate an International Patient Summary (IPS), and create a scannable SMART Health Link.</p>
 
-      <div class="org-grid">
-        <div class="org-card">
-          <div>
-            <span class="org-tag tag-rural">Rural Safety-Net Network</span>
-            <p class="org-title">Mesa Valley Health System</p>
-            <p class="org-meta">West Texas Rural Clinics &amp; Emergency Department &bull; Care Transition Census</p>
-          </div>
-          <button id="open-mesa-valley" type="button" class="btn-demo">Continue to Mesa Valley</button>
-        </div>
-
-        <div class="org-card">
-          <div>
-            <span class="org-tag tag-sandbox">SMART on FHIR R4</span>
-            <p class="org-title">Regional EHR Sandbox</p>
-            <p class="org-meta">Live FHIR R4 Server &bull; OAuth2 Patient Record Authentication</p>
-          </div>
-          <a href="./launch.html" class="btn-link">Sign in to Regional EHR</a>
-        </div>
+      <div class="form-group">
+        <label class="form-label" for="health-system-select">Participating Health System (Alphabetical)</label>
+        <select id="health-system-select" class="org-select"></select>
+        <p id="org-description" class="org-helper"></p>
       </div>
 
-      <p style="margin:0.9rem 0 0; text-align:right;">
+      <div class="action-row">
+        <button id="sign-in-org" type="button">Sign in to Patient Records</button>
         <a href="./health.html" class="muted">System health check</a>
-      </p>
+      </div>
     </section>
 
     <section id="mesa-valley-list" class="card" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-        <h2 style="margin:0;">Mesa Valley Health System &mdash; Transfer Patient Directory</h2>
+        <h2 style="margin:0;">Mesa Valley Health System &mdash; Patient Directory</h2>
         <button id="back-home" type="button" class="btn-outline" style="padding:0.35rem 0.75rem; font-size:0.88rem;">&larr; Change Health System</button>
       </div>
       <p class="muted" style="margin:0.35rem 0 0.5rem;">Select a patient from the active Mesa Valley rural care transfer census to generate an International Patient Summary (IPS) and SMART Health Link QR code.</p>
@@ -350,8 +305,8 @@
         <p id="identity" style="margin:0; font-weight:600;"></p>
       </div>
 
-      <section class="safety-banner" aria-label="Emergency Transfer Safety Summary">
-        <h2>Emergency Transfer Safety Highlights</h2>
+      <section class="safety-banner" aria-label="Transfer Safety Summary">
+        <h2>Transfer Safety Highlights</h2>
         <div class="safety-grid">
           <div class="safety-item">
             <strong>Allergies &amp; Adverse Reactions</strong>
@@ -400,7 +355,7 @@
 
       <section class="card">
         <h2>SMART Health Link (Receiving Hub Handoff)</h2>
-        <p class="muted">Encrypts your International Patient Summary and hosts it on the public SHL demo server so a receiving emergency team or specialist can scan it immediately.</p>
+        <p class="muted">Encrypts your International Patient Summary and hosts it on the public SHL demo server so a receiving care team or specialist can scan it immediately.</p>
         <p><button id="share" type="button">Create health link</button></p>
         <p id="share-status" class="muted"></p>
         <textarea id="share-link" hidden readonly></textarea>
@@ -408,7 +363,7 @@
       </section>
 
       <div class="action-row" style="margin-top:1.25rem;">
-        <button id="switch-mv-patient" type="button" class="btn-outline" hidden>&larr; Switch Mesa Valley Patient</button>
+        <button id="switch-mv-patient" type="button" class="btn-outline" hidden>&larr; Back to Patient List</button>
         <a href="./" id="sign-out">Sign out / Change Health System</a>
       </div>
     </section>
@@ -420,6 +375,23 @@
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
+
+    var HEALTH_SYSTEMS = [
+      {
+        id: "mesa-valley",
+        name: "Mesa Valley Health System",
+        description: "West Texas Rural Safety-Net Clinics & Hospital — Care Transition Census",
+        actionType: "directory"
+      },
+      {
+        id: "regional-ehr-sandbox",
+        name: "Regional EHR Sandbox (SMART on FHIR R4)",
+        description: "Live FHIR R4 Server — OAuth2 Patient Record Authentication & Sandbox Patient Picker",
+        actionType: "smart-launch"
+      }
+    ].sort(function (a, b) {
+      return a.name.localeCompare(b.name);
+    });
 
     var TARGET_OBSERVATIONS = [
       { key: "height", label: "Height", codes: ["8302-2"] },
@@ -433,7 +405,7 @@
         id: "robert-m",
         name: "Robert M.",
         demographics: "72 yrs • Male • Medicare",
-        setting: "Rural Clinic → Urban Cardiology / Hub ED",
+        setting: "Rural Clinic → Urban Cardiology / Regional Hub",
         reason: "Stage C Heart Failure (acute decompensation, +5 lb gain), Type 2 Diabetes, Hypertension; 45 miles from Mesa Valley"
       },
       {
@@ -452,6 +424,8 @@
       }
     ];
 
+    populateHealthSystemDropdown();
+
     var initialCase = params.get("case");
     if (initialCase === "mesa-valley") {
       openMesaValleyDirectory();
@@ -467,9 +441,36 @@
         });
     }
 
-    document.getElementById("open-mesa-valley").addEventListener("click", function () {
+    function populateHealthSystemDropdown() {
+      var select = document.getElementById("health-system-select");
+      select.textContent = "";
+      HEALTH_SYSTEMS.forEach(function (org) {
+        var opt = document.createElement("option");
+        opt.value = org.id;
+        opt.textContent = org.name;
+        select.appendChild(opt);
+      });
+      updateOrgDescription();
+      select.addEventListener("change", updateOrgDescription);
+    }
+
+    function updateOrgDescription() {
+      var select = document.getElementById("health-system-select");
+      var selected = HEALTH_SYSTEMS.filter(function (org) { return org.id === select.value; })[0];
+      document.getElementById("org-description").textContent = selected ? selected.description : "";
+    }
+
+    document.getElementById("sign-in-org").addEventListener("click", function () {
       document.getElementById("error").hidden = true;
-      openMesaValleyDirectory();
+      var select = document.getElementById("health-system-select");
+      var selected = HEALTH_SYSTEMS.filter(function (org) { return org.id === select.value; })[0];
+      if (!selected) return;
+
+      if (selected.actionType === "directory") {
+        openMesaValleyDirectory();
+      } else if (selected.actionType === "smart-launch") {
+        location.href = "./launch.html";
+      }
     });
 
     document.getElementById("back-home").addEventListener("click", function () {
@@ -783,7 +784,7 @@
 
       return {
         isMesaValleyCase: true,
-        contextNote: "<strong>Mesa Valley Health System (MVHS) Transfer Summary:</strong> Rural-to-hub emergency care transition packet synchronizing records across Mesa Valley Rural Clinic, Urban Cardiology (110+ miles away), and Receiving Hub ED.",
+        contextNote: "<strong>Mesa Valley Health System (MVHS) Transfer Summary:</strong> Rural-to-hub care transition packet synchronizing records across Mesa Valley Rural Clinic, Urban Cardiology (110+ miles away), and Receiving Hub.",
         patient: patient,
         problems: problems,
         allergies: allergies,
@@ -1127,7 +1128,7 @@
 
       return {
         isMesaValleyCase: true,
-        contextNote: "<strong>Mesa Valley Health System (MVHS) Acute ED Transfer Summary:</strong> Emergency stabilization and EMTALA transfer packet for regional cardiac catheterization center, flagging contrast allergy and elevated troponin.",
+        contextNote: "<strong>Mesa Valley Health System (MVHS) Acute ED Transfer Summary:</strong> Stabilization and EMTALA transfer packet for regional cardiac catheterization center, flagging contrast allergy and elevated troponin.",
         patient: patient,
         problems: problems,
         allergies: allergies,
@@ -1459,7 +1460,7 @@
         subject: { reference: "urn:uuid:" + patient.id },
         date: new Date().toISOString(),
         title: "International Patient Summary",
-        author: [{ display: "Rural-to-Hub Emergency Handoff App" }],
+        author: [{ display: "Rural-to-Hub Transfer Summary App" }],
         section: [
           section("Problems", "11450-4", problems),
           section("Allergies and intolerances", "48765-2", allergies),

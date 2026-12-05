@@ -119,7 +119,7 @@
       color: var(--text);
     }
 
-    select, input[type="password"] {
+    select, input[type="password"], input[type="text"] {
       width: 100%;
       padding: 10px 12px;
       font-size: 0.95rem;
@@ -461,6 +461,40 @@
       margin-top: 6px;
     }
 
+    /* Pharmacy Routing Panel */
+    .pharmacy-routing-box {
+      background: #f0fdfa;
+      border: 1px solid #99f6e4;
+      border-left: 4px solid var(--rx-teal);
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .pharmacy-routing-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      color: var(--rx-teal-dark);
+    }
+
+    .pharmacy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .rx-preview-pill-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-size: 0.84rem;
+      color: #134e4a;
+    }
+
+    .rx-preview-pill-list li {
+      margin-bottom: 4px;
+    }
+
     /* Dual SHL QR Grid */
     .dual-shl-grid {
       display: grid;
@@ -782,12 +816,46 @@
       </div>
 
       <div class="card">
-        <h2>SMART Health Link (SHL) — International Patient Summary &amp; e-Prescription</h2>
+        <h2>SMART Health Link (SHL) — Clinical Summary &amp; Local Pharmacy e-Prescription Transfer</h2>
         <p class="desc">
-          Creates encrypted HL7 SMART Health Links hosted on the public SHL demo server (<code>api.vaxx.link</code>) with scannable QR codes and direct links to the official SMART Health Link Viewer (<code>viewer.tcpdev.org/shlink.html</code>): one for the full <strong>International Patient Summary (IPS)</strong> and one for <strong>e-Prescriptions</strong>.
+          Generates two role-scoped encrypted HL7 SMART Health Links (<code>api.vaxx.link</code> + <code>viewer.tcpdev.org/shlink.html</code>) following HIPAA Minimum Necessary principles: <strong>QR #1</strong> shares the full International Patient Summary (IPS) with the receiving clinician, while <strong>QR #2</strong> packages only actionable new/changed prescriptions, stop orders, dispensing quantities, and allergy alerts for the patient's local retail pharmacy.
         </p>
+
+        <!-- Local Pharmacy Destination Selector for Cross-Network e-Prescription Transfer -->
+        <div class="pharmacy-routing-box">
+          <h3>Destination Local Retail Pharmacy (For Cross-Network e-Prescription Transfer)</h3>
+          <p style="margin: 0 0 10px; font-size: 0.84rem; color: #134e4a;">
+            When an external hospital or specialty center is not connected to the patient's neighborhood pharmacy, select the receiving pharmacy below to embed dispensing instructions, prescriber details, and discontinue orders into QR #2.
+          </p>
+          <div class="pharmacy-grid">
+            <div>
+              <label for="pharmacy-select" style="font-size: 0.84rem;">Receiving Local Pharmacy</label>
+              <select id="pharmacy-select" style="margin-bottom: 6px;">
+                <option value="Mesa Valley Hometown Pharmacy — 412 Main St, Mesa Valley, TX (NCPDP: 4589210)">
+                  Mesa Valley Hometown Pharmacy (412 Main St — Local Independent)
+                </option>
+                <option value="H-E-B Pharmacy #418 — 1090 Hwy 90 West, Mesa Valley, TX (NCPDP: 4591034)">
+                  H-E-B Pharmacy #418 (1090 Hwy 90 West)
+                </option>
+                <option value="CVS Pharmacy #07412 — 850 Ranch Rd, Mesa Valley, TX (NCPDP: 4577821)">
+                  CVS Pharmacy #07412 (850 Ranch Rd)
+                </option>
+                <option value="custom">Other / Enter Custom Neighborhood Pharmacy...</option>
+              </select>
+            </div>
+            <div id="custom-pharmacy-wrap" class="hidden">
+              <label for="custom-pharmacy-input" style="font-size: 0.84rem;">Custom Pharmacy Name &amp; Address</label>
+              <input type="text" id="custom-pharmacy-input" placeholder="e.g., Walgreens #1204 — 220 Oak Ave" style="margin-bottom: 6px;" />
+            </div>
+          </div>
+          <div style="font-size: 0.82rem; font-weight: 600; color: #0f766e; margin-top: 6px;">
+            Actionable Orders Queued for Pharmacy QR #2:
+          </div>
+          <ul id="rx-transfer-preview" class="rx-preview-pill-list"></ul>
+        </div>
+
         <div class="btn-row">
-          <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; e-Prescription QR + Viewer Links</button>
+          <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; Pharmacy e-Prescription QR + Links</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
           <button id="btn-test-timeout" class="link-btn" type="button">Test 10s HIPAA Timeout Demo</button>
         </div>
@@ -804,7 +872,7 @@
             <div class="shl-body">
               <div id="qrcode-summary" class="qr-frame"></div>
               <div class="shl-info">
-                <p>Encrypted HL7 IPS FHIR Bundle with demographics, problems, allergies, immunizations, labs &amp; medications.</p>
+                <p>Complete clinical handoff bundle: demographics, active problems, allergies, vitals/labs &amp; full reconciled medication list.</p>
                 <div class="web-link-box">
                   <strong>Direct Viewer Link:</strong><br />
                   <a id="link-open-ips" href="#" target="_blank" rel="noopener noreferrer">Open IPS in SMART Health Link Viewer ↗</a>
@@ -818,19 +886,19 @@
             </div>
           </div>
 
-          <!-- QR + LINK 2: E-PRESCRIPTION / PHARMACY -->
+          <!-- QR + LINK 2: E-PRESCRIPTION / PHARMACY TRANSFER -->
           <div class="shl-card rx-card">
             <div class="shl-card-header">
-              <span class="shl-card-title">2. e-Prescription (Rx)</span>
-              <span class="shl-tag">Pharmacy / Dispensing</span>
+              <span class="shl-card-title">2. e-Prescription Transfer Packet (Rx)</span>
+              <span class="shl-tag">Local Pharmacy</span>
             </div>
             <div class="shl-body">
               <div id="qrcode-rx" class="qr-frame"></div>
               <div class="shl-info">
-                <p id="rx-qr-desc">Encrypted FHIR <code>MedicationRequest</code> bundle with active/reconciled prescriptions for pharmacy dispensing.</p>
+                <p id="rx-qr-desc">Actionable FHIR <code>MedicationRequest</code> dispensing packet with prescriber, quantity, refills, stop orders &amp; allergy alert.</p>
                 <div class="web-link-box">
                   <strong>Direct Viewer Link:</strong><br />
-                  <a id="link-open-rx" href="#" target="_blank" rel="noopener noreferrer">Open e-Prescription in SMART Health Link Viewer ↗</a>
+                  <a id="link-open-rx" href="#" target="_blank" rel="noopener noreferrer">Open e-Prescription Transfer in Viewer ↗</a>
                 </div>
                 <code id="shl-rx-string" class="shl-raw-code"></code>
                 <div class="btn-row">
@@ -850,6 +918,9 @@
     const mesaValleyPortal = document.getElementById("mesa-valley-portal");
     const summaryView = document.getElementById("summary-view");
     const facilitySelect = document.getElementById("facility-select");
+    const pharmacySelect = document.getElementById("pharmacy-select");
+    const customPharmacyWrap = document.getElementById("custom-pharmacy-wrap");
+    const customPharmacyInput = document.getElementById("custom-pharmacy-input");
     const activeFacilityLabel = document.getElementById("active-facility-label");
     const transferBanner = document.getElementById("transfer-banner");
     const btnOutbound = document.getElementById("btn-outbound");
@@ -877,6 +948,7 @@
 
     // ==========================================
     // MESA VALLEY CLINICIANS & PATIENTS ROSTER
+    // (Includes Actionable Pharmacy Dispensing Orders)
     // ==========================================
     const mesaValleyRoster = {
       dr_jenkins: {
@@ -917,6 +989,43 @@
               "Empagliflozin (Jardiance) 10 mg Oral Tablet — Continue 1 tablet by mouth every morning",
               "Metoprolol Succinate ER 50 mg Oral Tablet — Continue 1 tablet by mouth daily",
               "Atorvastatin 40 mg Oral Tablet — Continue 1 tablet by mouth at bedtime"
+            ],
+            outboundPharmacyOrders: [
+              {
+                status: "active",
+                med: "Furosemide 20 mg Oral Tablet",
+                sig: "Take 1 tablet (20 mg) by mouth every morning",
+                qty: 30,
+                unit: "tablets",
+                days: 30,
+                refills: 2,
+                requester: "Dr. Sarah Jenkins, MD — Mesa Valley Rural Health Clinic",
+                note: "Baseline outpatient diuretic fill prior to cardiology transfer."
+              }
+            ],
+            returnPharmacyOrders: [
+              {
+                status: "active",
+                med: "Furosemide 40 mg Oral Tablet [NEW DISCHARGE DOSE — FILL IMMEDIATELY]",
+                sig: "Take 1 tablet (40 mg) by mouth every morning (Doubled from 20 mg at Urban Cardiology Hub)",
+                qty: 30,
+                unit: "tablets",
+                days: 30,
+                refills: 2,
+                requester: "Dr. A. Patel, MD — Urban Medical Center & Cardiology Hub (Discharge Rx)",
+                note: "NEW DISCHARGE SCRIPT: Replaces prior 20 mg strength. Dispense 40 mg tablets and counsel patient on daily morning weights."
+              },
+              {
+                status: "stopped",
+                med: "Furosemide 20 mg Oral Tablet [DISCONTINUE / DO NOT REFILL]",
+                sig: "STOPPED — Superseded by Furosemide 40 mg Oral Tablet at Urban Cardiology Hub discharge",
+                qty: 0,
+                unit: "tablets",
+                days: 0,
+                refills: 0,
+                requester: "Dr. A. Patel, MD — Urban Medical Center & Cardiology Hub",
+                note: "STOP ORDER: Deactivate remaining refills of 20 mg tablet to prevent duplicate diuretic therapy."
+              }
             ]
           }
         ]
@@ -959,6 +1068,65 @@
               "Metformin HCl 500 mg Oral Tablet — DOSE REDUCED (Adjusted from 1000 mg for eGFR 52)",
               "Amoxicillin-Clavulanate 875-125 mg — NEW AT DISCHARGE: Take 1 tablet every 12 hours for 7 days (Wound care)",
               "Lisinopril 20 mg Oral Tablet — Continue 1 tablet daily"
+            ],
+            outboundPharmacyOrders: [
+              {
+                status: "active",
+                med: "Metformin HCl 1000 mg Oral Tablet",
+                sig: "Take 1 tablet by mouth twice daily with meals",
+                qty: 60,
+                unit: "tablets",
+                days: 30,
+                refills: 3,
+                requester: "Dr. Marcus Vance, DO — Mesa Valley Rural Health Clinic",
+                note: "Baseline outpatient glycemic therapy."
+              }
+            ],
+            returnPharmacyOrders: [
+              {
+                status: "active",
+                med: "Insulin Glargine 100 units/mL (3 mL SoloStar Pens) [NEW DISCHARGE RX]",
+                sig: "Inject 22 units subcutaneously once daily at bedtime (Includes 32G 4mm pen needles)",
+                qty: 15,
+                unit: "mL (1 box of 5 pens)",
+                days: 30,
+                refills: 3,
+                requester: "Dr. R. Lin, MD — Urban Medical Center Endocrinology Consult",
+                note: "NEW DISCHARGE INSULIN: Initiated at Urban Medical Center; provide pen needles and sharps education."
+              },
+              {
+                status: "active",
+                med: "Amoxicillin-Clavulanate 875 mg - 125 mg Oral Tablet [NEW ACUTE RX]",
+                sig: "Take 1 tablet by mouth every 12 hours with food for 7 days (Diabetic foot ulcer)",
+                qty: 14,
+                unit: "tablets",
+                days: 7,
+                refills: 0,
+                requester: "Dr. R. Lin, MD — Urban Medical Center Wound Care",
+                note: "URGENT 7-DAY ANTIBIOTIC COURSE: Severe Sulfa allergy verified (non-sulfonamide regimen)."
+              },
+              {
+                status: "active",
+                med: "Metformin HCl 500 mg Oral Tablet [DOSE REDUCED FROM 1000 MG]",
+                sig: "Take 1 tablet (500 mg) by mouth twice daily with meals (Renal dose adjustment for eGFR 52)",
+                qty: 60,
+                unit: "tablets",
+                days: 30,
+                refills: 3,
+                requester: "Dr. R. Lin, MD — Urban Medical Center",
+                note: "Replaces 1000 mg strength due to Stage 3a CKD."
+              },
+              {
+                status: "stopped",
+                med: "Glipizide ER 10 mg Oral Tablet [DISCONTINUE / DO NOT REFILL]",
+                sig: "STOPPED — Discontinued at discharge upon starting Insulin Glargine",
+                qty: 0,
+                unit: "tablets",
+                days: 0,
+                refills: 0,
+                requester: "Dr. R. Lin, MD — Urban Medical Center",
+                note: "STOP ORDER: Cancel active Glipizide refills to prevent severe hypoglycemia."
+              }
             ]
           },
           {
@@ -995,6 +1163,43 @@
               "Doxycycline Hyclate 100 mg Capsule — NEW AT DISCHARGE: Take 1 capsule twice daily for 5 days",
               "Tiotropium Bromide 18 mcg Inhalation Capsule — Continue 1 capsule daily",
               "Fluticasone-Salmeterol 250-50 mcg/dose Powder — Continue 1 inhalation twice daily"
+            ],
+            outboundPharmacyOrders: [
+              {
+                status: "active",
+                med: "Tiotropium Bromide 18 mcg Inhalation Capsule",
+                sig: "Inhale contents of 1 capsule via HandiHaler once daily",
+                qty: 30,
+                unit: "capsules",
+                days: 30,
+                refills: 3,
+                requester: "Dr. Marcus Vance, DO — Mesa Valley Rural Health Clinic",
+                note: "Maintenance COPD bronchodilator."
+              }
+            ],
+            returnPharmacyOrders: [
+              {
+                status: "active",
+                med: "Prednisone 20 mg Oral Tablet [NEW DISCHARGE STEROID BURST]",
+                sig: "Take 2 tablets (40 mg) by mouth once daily in the morning with food for 5 days",
+                qty: 10,
+                unit: "tablets",
+                days: 5,
+                refills: 0,
+                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
+                note: "NEW DISCHARGE RX: Acute COPD exacerbation burst. Complete full 5-day course."
+              },
+              {
+                status: "active",
+                med: "Doxycycline Hyclate 100 mg Oral Capsule [NEW DISCHARGE ANTIBIOTIC]",
+                sig: "Take 1 capsule (100 mg) by mouth every 12 hours with a full glass of water for 5 days",
+                qty: 10,
+                unit: "capsules",
+                days: 5,
+                refills: 0,
+                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
+                note: "NEW DISCHARGE RX: COPD exacerbation antibiotic coverage."
+              }
             ]
           }
         ]
@@ -1073,6 +1278,79 @@
     if (urlParams.has("error")) {
       errorBox.style.display = "block";
       errorBox.textContent = `SMART Authorization Notice: ${urlParams.get("error_description") || urlParams.get("error")}`;
+    }
+
+    // ==========================================
+    // DESTINATION PHARMACY HELPERS
+    // ==========================================
+    pharmacySelect.addEventListener("change", () => {
+      if (pharmacySelect.value === "custom") {
+        customPharmacyWrap.classList.remove("hidden");
+      } else {
+        customPharmacyWrap.classList.add("hidden");
+      }
+    });
+
+    function getSelectedPharmacyName() {
+      if (pharmacySelect.value === "custom") {
+        return customPharmacyInput.value.trim() || "Patient's Local Retail Pharmacy (Walk-In Transfer)";
+      }
+      return pharmacySelect.value;
+    }
+
+    function getActionablePharmacyOrders() {
+      if (!isLiveFhir && window.activeMesaValleyPatient) {
+        const mvPat = window.activeMesaValleyPatient;
+        return currentMode === "outbound" ? mvPat.outboundPharmacyOrders : mvPat.returnPharmacyOrders;
+      }
+      // For live sandbox patients, filter to active MedicationRequests only (excluding stopped/completed/entered-in-error)
+      const activeMeds = currentLiveMeds.filter(m => !m.status || m.status === "active");
+      const sourceList = activeMeds.length ? activeMeds : currentLiveMeds;
+      return sourceList.map(m => {
+        const name = m.medicationCodeableConcept?.text
+          || m.medicationCodeableConcept?.coding?.[0]?.display
+          || m.medicationReference?.display
+          || "Prescribed Medication";
+        const sig = m.dosageInstruction?.[0]?.text || "Take as directed by prescriber";
+        const qty = m.dispenseRequest?.quantity?.value || 30;
+        const unit = m.dispenseRequest?.quantity?.unit || "tablets";
+        const days = m.dispenseRequest?.expectedSupplyDuration?.value || 30;
+        const refills = m.dispenseRequest?.numberOfRepeatsAllowed ?? 1;
+        const requester = m.requester?.display || "Referring EHR Prescriber";
+        return {
+          status: m.status || "active",
+          med: name,
+          sig: sig,
+          qty: qty,
+          unit: unit,
+          days: days,
+          refills: refills,
+          requester: requester,
+          note: "Electronic prescription transfer packet for local pharmacy dispensing."
+        };
+      });
+    }
+
+    function updatePharmacyPreviewList() {
+      const previewUl = document.getElementById("rx-transfer-preview");
+      if (!previewUl) return;
+      const orders = getActionablePharmacyOrders();
+      previewUl.innerHTML = "";
+      if (!orders.length) {
+        const li = document.createElement("li");
+        li.textContent = "No active outpatient prescriptions queued.";
+        previewUl.appendChild(li);
+        return;
+      }
+      orders.forEach(o => {
+        const li = document.createElement("li");
+        if (o.status === "stopped") {
+          li.innerHTML = `<strong>STOP ORDER:</strong> ${o.med} — ${o.sig}`;
+        } else {
+          li.innerHTML = `<strong>FILL (${o.qty} ${o.unit}, ${o.refills} refills):</strong> ${o.med} — ${o.sig}`;
+        }
+        previewUl.appendChild(li);
+      });
     }
 
     // ==========================================
@@ -1203,13 +1481,15 @@
         btnReturn.classList.add("active");
         btnOutbound.classList.remove("active");
         transferBanner.classList.add("return-mode");
-        transferBanner.innerHTML = `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Synchronizing inpatient/ED discharge International Patient Summary (IPS) updates, medication reconciliation alerts, and follow-up instructions back to ${facilityName}.`;
+        transferBanner.innerHTML = `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider &amp; Local Pharmacy):</strong> Synchronizing inpatient/ED discharge International Patient Summary (IPS) updates and routing new/changed discharge prescriptions to the patient's local pharmacy.`;
 
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.returnMedsHighlight;
           renderList("meds-list", mvPat.returnMedsList);
         }
       }
+
+      updatePharmacyPreviewList();
     }
 
     function renderList(elementId, items) {
@@ -1273,6 +1553,7 @@
         document.getElementById("safety-meds").textContent =
           medLabels.length ? medLabels.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
         renderList("meds-list", medLabels.length ? medLabels : ["No active medication requests found in sandbox."]);
+        updatePharmacyPreviewList();
 
         const immRes = await client.request(`Immunization?patient=${client.patient.id}`);
         currentLiveImmunizations = (immRes.entry || []).map(e => e.resource);
@@ -1318,7 +1599,8 @@
     }
 
     // ==========================================
-    // ORIGINAL HL7 SHL SPEC (api.vaxx.link + viewer.tcpdev.org/shlink.html)
+    // ROLE-SCOPED IPS & PHARMACY E-PRESCRIPTION BUNDLES
+    // (Hosted on api.vaxx.link -> viewer.tcpdev.org/shlink.html)
     // ==========================================
     function base64url(value) {
       const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
@@ -1345,7 +1627,74 @@
       return sec;
     }
 
-    function buildIpsOrRxBundle(type) {
+    // Builds QR #2: Focused Local Pharmacy e-Prescription Dispensing & Transfer Packet (HIPAA Minimum Necessary)
+    function buildPharmacyTransferBundle() {
+      const nowIso = new Date().toISOString();
+      const targetPharmacy = getSelectedPharmacyName();
+      const orders = getActionablePharmacyOrders();
+      const patientEntry = wrapEntry({ ...currentPatientResource });
+
+      // Include AllergyIntolerance so the receiving retail pharmacist can run drug-allergy checks
+      let allergyEntries = [];
+      if (!isLiveFhir && window.activeMesaValleyPatient) {
+        allergyEntries.push(wrapEntry({
+          resourceType: "AllergyIntolerance",
+          id: `rx-allergy-${window.activeMesaValleyPatient.id}`,
+          clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", code: "active" }] },
+          code: { text: window.activeMesaValleyPatient.allergies },
+          patient: { reference: patientEntry.fullUrl }
+        }));
+      } else {
+        allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
+      }
+
+      const rxEntries = orders.map((ord, idx) => wrapEntry({
+        resourceType: "MedicationRequest",
+        id: `rx-transfer-${idx + 1}-${crypto.randomUUID().slice(0, 8)}`,
+        status: ord.status,
+        intent: "order",
+        authoredOn: nowIso,
+        subject: { reference: patientEntry.fullUrl, display: currentPatientName },
+        requester: { display: ord.requester },
+        performer: { display: targetPharmacy },
+        medicationCodeableConcept: { text: ord.med },
+        dosageInstruction: [{ text: ord.sig }],
+        dispenseRequest: {
+          performer: { display: targetPharmacy },
+          numberOfRepeatsAllowed: ord.refills,
+          quantity: { value: ord.qty, unit: ord.unit },
+          expectedSupplyDuration: { value: ord.days, unit: "days" }
+        },
+        substitution: { allowedBoolean: true },
+        note: [{ text: `Destination Pharmacy: ${targetPharmacy} | ${ord.note}` }]
+      }));
+
+      const composition = {
+        resourceType: "Composition",
+        status: "final",
+        type: { coding: [{ system: "http://loinc.org", code: "57833-6", display: "Prescription for medication Document" }] },
+        subject: { reference: patientEntry.fullUrl },
+        date: nowIso,
+        title: `e-Prescription Transfer Packet → ${targetPharmacy}`,
+        author: [{ display: "Cross-EHR Care Transition e-Prescribing Gateway" }],
+        section: [
+          makeSection(`Dispensing Orders for ${targetPharmacy}`, "10160-0", rxEntries),
+          makeSection("Pharmacist Allergy Safety Check", "48765-2", allergyEntries)
+        ]
+      };
+
+      const entries = [wrapEntry(composition), patientEntry, ...rxEntries, ...allergyEntries];
+
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: nowIso,
+        entry: entries
+      };
+    }
+
+    // Builds QR #1: Full International Patient Summary (IPS) for Receiving Clinician / EHR
+    function buildFullIpsBundle() {
       const nowIso = new Date().toISOString();
 
       if (!isLiveFhir && window.activeMesaValleyPatient) {
@@ -1362,15 +1711,6 @@
           subject: { reference: patientEntry.fullUrl, display: mvPat.name },
           medicationCodeableConcept: { text: medText }
         }));
-
-        if (type === "rx") {
-          return {
-            resourceType: "Bundle",
-            type: "collection",
-            timestamp: nowIso,
-            entry: [patientEntry, ...medEntries]
-          };
-        }
 
         const allergyEntries = [wrapEntry({
           resourceType: "AllergyIntolerance",
@@ -1437,21 +1777,10 @@
         };
       }
 
-      // Live Sandbox Patient Bundle (matching original HL7 ipsBundle structure)
       const patientEntry = wrapEntry({ ...currentPatientResource });
-      const medEntries = currentLiveMeds.map(m => wrapEntry({ ...m }));
-
-      if (type === "rx") {
-        return {
-          resourceType: "Bundle",
-          type: "collection",
-          timestamp: nowIso,
-          entry: [patientEntry, ...medEntries]
-        };
-      }
-
       const problemEntries = currentLiveConditions.map(c => wrapEntry({ ...c }));
       const allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
+      const medEntries = currentLiveMeds.map(m => wrapEntry({ ...m }));
       const immunizationEntries = currentLiveImmunizations.map(im => wrapEntry({ ...im }));
       const resultEntries = currentLiveObservations.map(o => wrapEntry({ ...o }));
 
@@ -1542,18 +1871,18 @@
       btn.disabled = true;
       btn.textContent = "Encrypting & Hosting on SHL Server...";
       statusEl.classList.remove("hidden");
-      statusEl.textContent = "Encrypting summaries and hosting on api.vaxx.link...";
+      statusEl.textContent = "Encrypting IPS Clinical Summary & Local Pharmacy e-Prescription Transfer Packet...";
 
       try {
         const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
-        const rxCount = !isLiveFhir && window.activeMesaValleyPatient
-          ? (currentMode === "outbound"
-              ? window.activeMesaValleyPatient.outboundMedsList.length
-              : window.activeMesaValleyPatient.returnMedsList.length)
-          : currentLiveMeds.length;
+        const targetPharmacy = getSelectedPharmacyName();
+        const pharmacyShortName = targetPharmacy.split("—")[0].trim();
+        const actionableOrders = getActionablePharmacyOrders();
+        const activeFillCount = actionableOrders.filter(o => o.status === "active").length;
+        const stopCount = actionableOrders.filter(o => o.status === "stopped").length;
 
-        const ipsBundle = buildIpsOrRxBundle("ips");
-        const rxBundle = buildIpsOrRxBundle("rx");
+        const ipsBundle = buildFullIpsBundle();
+        const rxBundle = buildPharmacyTransferBundle();
 
         currentSummaryViewerUrl = await hostOnVaxxLink(
           ipsBundle,
@@ -1562,7 +1891,7 @@
 
         currentRxViewerUrl = await hostOnVaxxLink(
           rxBundle,
-          `e-Prescription (${rxCount} Rx) — ${currentPatientName}`
+          `e-Prescription Transfer → ${pharmacyShortName} (${currentPatientName})`
         );
 
         summaryQrContainer.innerHTML = "";
@@ -1574,7 +1903,7 @@
         });
         document.getElementById("link-open-ips").href = currentSummaryViewerUrl;
         document.getElementById("shl-ips-string").textContent = currentSummaryViewerUrl;
-        document.getElementById("shl-summary-meta").textContent = "Hosted on api.vaxx.link • Scan QR with phone camera or click link above";
+        document.getElementById("shl-summary-meta").textContent = "Full clinical chart for receiving EHR/clinician • Scan QR or click link";
 
         rxQrContainer.innerHTML = "";
         new QRCode(rxQrContainer, {
@@ -1585,10 +1914,8 @@
         });
         document.getElementById("link-open-rx").href = currentRxViewerUrl;
         document.getElementById("shl-rx-string").textContent = currentRxViewerUrl;
-        document.getElementById("rx-qr-desc").textContent = currentMode === "outbound"
-          ? `Baseline outpatient e-Prescription bundle (${rxCount} active medications) for pharmacy verification.`
-          : `Reconciled discharge e-Prescription bundle (${rxCount} updated medications) for retail pharmacy dispensing.`;
-        document.getElementById("shl-rx-meta").textContent = "Hosted on api.vaxx.link • Scan QR with phone camera or click link above";
+        document.getElementById("rx-qr-desc").innerHTML = `<strong>Routed to:</strong> ${pharmacyShortName}<br/>Contains ${activeFillCount} actionable fill order(s)${stopCount ? ` + ${stopCount} discontinue stop order(s)` : ""}, prescriber details, quantity/refills &amp; allergy check (no unrelated chart notes).`;
+        document.getElementById("shl-rx-meta").textContent = "HIPAA Minimum Necessary Pharmacy Transfer Packet • Scan QR or click link";
 
         statusEl.classList.add("hidden");
         shlBox.classList.remove("hidden");
@@ -1597,7 +1924,7 @@
         statusEl.textContent = `⚠️ ${err.message || String(err)}`;
       } finally {
         btn.disabled = false;
-        btn.textContent = "Generate IPS & e-Prescription QR + Viewer Links";
+        btn.textContent = "Generate IPS & Pharmacy e-Prescription QR + Links";
       }
     }
 
@@ -1630,7 +1957,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & api.vaxx.link SMART Health Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Cross-Network Pharmacy e-Prescription QR Codes Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }

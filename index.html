@@ -51,6 +51,34 @@
       margin-top: 1rem;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
+    .login-card {
+      max-width: 28rem;
+      margin: 2rem auto 0;
+      padding: 1.75rem 2rem;
+    }
+    .login-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+    .login-header h2 {
+      font-size: 1.4rem;
+      margin: 0;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .login-badge {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 0.15rem 0.5rem;
+      margin-left: auto;
+    }
     .form-group {
       margin-top: 1rem;
     }
@@ -61,17 +89,26 @@
       margin-bottom: 0.4rem;
       color: var(--text);
     }
-    select.org-select {
+    select.org-select,
+    input.login-input {
       width: 100%;
-      padding: 0.65rem 0.75rem;
+      padding: 0.6rem 0.75rem;
       border: 1.5px solid var(--border);
       border-radius: 6px;
       background: #fff;
       color: var(--text);
       font: inherit;
+      box-sizing: border-box;
+    }
+    select.org-select {
       cursor: pointer;
     }
-    select.org-select:focus {
+    input.login-input {
+      background: #e2e8f0;
+      color: #334155;
+    }
+    select.org-select:focus,
+    input.login-input:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
@@ -81,6 +118,29 @@
       color: var(--muted);
       margin: 0.45rem 0 0;
       min-height: 1.3rem;
+    }
+    .demo-note {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin: 0.45rem 0 1.25rem;
+    }
+    .login-footer {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .btn-login-green {
+      background: #38a169;
+      color: #fff;
+      padding: 0.55rem 1.5rem;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .btn-login-green:hover {
+      background: #2f855a;
     }
     .demo-banner {
       background: #f0fdfa;
@@ -158,7 +218,7 @@
     li {
       margin-bottom: 0.25rem;
     }
-    button, textarea, input[type="search"] {
+    button, textarea, input {
       font: inherit;
     }
     button {
@@ -172,13 +232,6 @@
     }
     button:hover {
       background: #0b3a63;
-    }
-    .btn-demo {
-      background: var(--secondary);
-      color: #fff;
-    }
-    .btn-demo:hover {
-      background: #0f766e;
     }
     .btn-outline {
       background: #fff;
@@ -194,49 +247,6 @@
       gap: 0.75rem;
       align-items: center;
       margin-top: 1rem;
-    }
-    .patient-search {
-      width: 100%;
-      padding: 0.55rem 0.75rem;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      margin: 0.5rem 0 0.9rem;
-      box-sizing: border-box;
-    }
-    .patient-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.9rem 1rem;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      margin-bottom: 0.7rem;
-      background: #f8fafc;
-    }
-    .patient-row:last-child {
-      margin-bottom: 0;
-    }
-    .patient-row-title {
-      font-weight: 700;
-      font-size: 1.02rem;
-      color: var(--text);
-    }
-    .patient-row-meta {
-      font-size: 0.86rem;
-      color: var(--muted);
-      margin-top: 0.15rem;
-    }
-    .badge {
-      display: inline-block;
-      font-size: 0.74rem;
-      font-weight: 600;
-      padding: 0.15rem 0.5rem;
-      border-radius: 999px;
-      background: #e0f2fe;
-      color: #0369a1;
-      margin-left: 0.4rem;
-      vertical-align: middle;
     }
     textarea {
       width: 100%;
@@ -273,7 +283,7 @@
 
     <section id="signed-out" class="card">
       <h2>Select Your Health System</h2>
-      <p class="muted" style="margin:0;">Choose your participating health system from the directory below, then sign in to view the patient list, generate an International Patient Summary (IPS), and create a scannable SMART Health Link.</p>
+      <p class="muted" style="margin:0;">Choose your participating health system from the directory below, then sign in to view the patient record, generate an International Patient Summary (IPS), and create a scannable SMART Health Link.</p>
 
       <div class="form-group">
         <label class="form-label" for="health-system-select">Participating Health System (Alphabetical)</label>
@@ -287,14 +297,33 @@
       </div>
     </section>
 
-    <section id="mesa-valley-list" class="card" hidden>
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-        <h2 style="margin:0;">Mesa Valley Health System &mdash; Patient Directory</h2>
-        <button id="back-home" type="button" class="btn-outline" style="padding:0.35rem 0.75rem; font-size:0.88rem;">&larr; Change Health System</button>
+    <section id="mesa-valley-login" class="card login-card" hidden>
+      <div class="login-header">
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z" fill="#0f4c81"/>
+          <circle cx="12" cy="12" r="2.5" fill="#0d9488"/>
+        </svg>
+        <h2>Patient Login</h2>
+        <span class="login-badge">Mesa Valley</span>
       </div>
-      <p class="muted" style="margin:0.35rem 0 0.5rem;">Select a patient from the active Mesa Valley rural care transfer census to generate an International Patient Summary (IPS) and SMART Health Link QR code.</p>
-      <input id="patient-filter" class="patient-search" type="search" placeholder="Filter patients by name, condition, or transfer setting...">
-      <div id="patient-directory-rows"></div>
+
+      <form id="mv-login-form">
+        <div class="form-group" style="margin-top:0;">
+          <label class="form-label" for="mv-patient-select">Patient</label>
+          <select id="mv-patient-select" class="org-select"></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="mv-password">Password</label>
+          <input id="mv-password" class="login-input" type="password" value="••••••••••••••" required>
+          <p class="demo-note">This login is for demonstration purposes only. ANY password will be accepted.</p>
+        </div>
+
+        <div class="login-footer">
+          <button type="submit" class="btn-login-green">Login</button>
+          <a href="#" id="back-home" class="muted" style="font-size:0.84rem;">&larr; Change Health System</a>
+        </div>
+      </form>
     </section>
 
     <section id="record" hidden>
@@ -363,7 +392,7 @@
       </section>
 
       <div class="action-row" style="margin-top:1.25rem;">
-        <button id="switch-mv-patient" type="button" class="btn-outline" hidden>&larr; Back to Patient List</button>
+        <button id="switch-mv-patient" type="button" class="btn-outline" hidden>&larr; Switch Patient</button>
         <a href="./" id="sign-out">Sign out / Change Health System</a>
       </div>
     </section>
@@ -380,8 +409,8 @@
       {
         id: "mesa-valley",
         name: "Mesa Valley Health System",
-        description: "West Texas Rural Safety-Net Clinics & Hospital — Care Transition Census",
-        actionType: "directory"
+        description: "Rural Safety-Net Clinics & Hospital — Care Transition Census",
+        actionType: "mv-login"
       },
       {
         id: "regional-ehr-sandbox",
@@ -400,35 +429,18 @@
       { key: "ldl", label: "LDL Cholesterol", codes: ["18262-6", "2089-1", "13457-7"] }
     ];
 
-    var MESA_VALLEY_DIRECTORY = [
-      {
-        id: "robert-m",
-        name: "Robert M.",
-        demographics: "72 yrs • Male • Medicare",
-        setting: "Rural Clinic → Urban Cardiology / Regional Hub",
-        reason: "Stage C Heart Failure (acute decompensation, +5 lb gain), Type 2 Diabetes, Hypertension; 45 miles from Mesa Valley"
-      },
-      {
-        id: "elena-r",
-        name: "Elena R.",
-        demographics: "34 yrs • Female • Prenatal Care",
-        setting: "Rural Prenatal Clinic → Regional MFM Center",
-        reason: "High-risk pregnancy (28 wks) with elevated BP & proteinuria requiring Maternal-Fetal Medicine specialist evaluation hours away"
-      },
-      {
-        id: "james-t",
-        name: "James T.",
-        demographics: "58 yrs • Male • Rural Resident",
-        setting: "Mesa Valley ED → Regional Medical Center",
-        reason: "Acute chest tightness & diaphoresis (suspected NSTEMI); lives alone, requires urgent regional cardiac cath transfer"
-      }
+    var MESA_VALLEY_PATIENTS = [
+      { id: "robert-m", label: "Robert M." },
+      { id: "elena-r", label: "Elena R." },
+      { id: "james-t", label: "James T." }
     ];
 
     populateHealthSystemDropdown();
+    populateMesaValleyPatientDropdown();
 
     var initialCase = params.get("case");
     if (initialCase === "mesa-valley") {
-      openMesaValleyDirectory();
+      openMesaValleyLogin();
     } else if (initialCase && getMesaValleyCase(initialCase)) {
       summary = getMesaValleyCase(initialCase);
       showSummary(summary);
@@ -454,6 +466,17 @@
       select.addEventListener("change", updateOrgDescription);
     }
 
+    function populateMesaValleyPatientDropdown() {
+      var select = document.getElementById("mv-patient-select");
+      select.textContent = "";
+      MESA_VALLEY_PATIENTS.forEach(function (p) {
+        var opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.label;
+        select.appendChild(opt);
+      });
+    }
+
     function updateOrgDescription() {
       var select = document.getElementById("health-system-select");
       var selected = HEALTH_SYSTEMS.filter(function (org) { return org.id === select.value; })[0];
@@ -466,25 +489,32 @@
       var selected = HEALTH_SYSTEMS.filter(function (org) { return org.id === select.value; })[0];
       if (!selected) return;
 
-      if (selected.actionType === "directory") {
-        openMesaValleyDirectory();
+      if (selected.actionType === "mv-login") {
+        openMesaValleyLogin();
       } else if (selected.actionType === "smart-launch") {
         location.href = "./launch.html";
       }
     });
 
-    document.getElementById("back-home").addEventListener("click", function () {
-      document.getElementById("mesa-valley-list").hidden = true;
+    document.getElementById("mv-login-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var selectedPatientId = document.getElementById("mv-patient-select").value;
+      resetShareState();
+      summary = getMesaValleyCase(selectedPatientId);
+      if (summary) {
+        showSummary(summary);
+      }
+    });
+
+    document.getElementById("back-home").addEventListener("click", function (event) {
+      event.preventDefault();
+      document.getElementById("mesa-valley-login").hidden = true;
       document.getElementById("signed-out").hidden = false;
     });
 
     document.getElementById("switch-mv-patient").addEventListener("click", function () {
       resetShareState();
-      openMesaValleyDirectory();
-    });
-
-    document.getElementById("patient-filter").addEventListener("input", function (e) {
-      renderDirectoryRows(e.target.value);
+      openMesaValleyLogin();
     });
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
@@ -499,67 +529,11 @@
       });
     });
 
-    function openMesaValleyDirectory() {
+    function openMesaValleyLogin() {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = true;
-      document.getElementById("mesa-valley-list").hidden = false;
-      document.getElementById("patient-filter").value = "";
-      renderDirectoryRows("");
-    }
-
-    function renderDirectoryRows(filterText) {
-      var container = document.getElementById("patient-directory-rows");
-      container.textContent = "";
-      var q = (filterText || "").trim().toLowerCase();
-
-      var matches = MESA_VALLEY_DIRECTORY.filter(function (p) {
-        if (!q) return true;
-        return (p.name + " " + p.demographics + " " + p.setting + " " + p.reason).toLowerCase().indexOf(q) !== -1;
-      });
-
-      if (!matches.length) {
-        var empty = document.createElement("p");
-        empty.className = "muted";
-        empty.textContent = "No matching patients in Mesa Valley directory.";
-        container.appendChild(empty);
-        return;
-      }
-
-      matches.forEach(function (p) {
-        var row = document.createElement("div");
-        row.className = "patient-row";
-
-        var info = document.createElement("div");
-        var title = document.createElement("div");
-        title.className = "patient-row-title";
-        title.textContent = p.name + " ";
-
-        var badge = document.createElement("span");
-        badge.className = "badge";
-        badge.textContent = p.setting;
-        title.appendChild(badge);
-
-        var meta = document.createElement("div");
-        meta.className = "patient-row-meta";
-        meta.innerHTML = "<strong>" + p.demographics + "</strong> &mdash; " + p.reason;
-
-        info.appendChild(title);
-        info.appendChild(meta);
-
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "btn-demo";
-        btn.textContent = "Select";
-        btn.addEventListener("click", function () {
-          resetShareState();
-          summary = getMesaValleyCase(p.id);
-          showSummary(summary);
-        });
-
-        row.appendChild(info);
-        row.appendChild(btn);
-        container.appendChild(row);
-      });
+      document.getElementById("mesa-valley-login").hidden = false;
+      document.getElementById("mv-password").value = "••••••••••••••";
     }
 
     function resetShareState() {
@@ -587,7 +561,7 @@
         name: [{ use: "official", text: "Robert M.", family: "M.", given: ["Robert"] }],
         gender: "male",
         birthDate: "1954-05-14",
-        address: [{ text: "Rural West Texas (45 miles from Mesa Valley Health System)", state: "TX" }]
+        address: [{ text: "Rural Community (45 miles from Mesa Valley Health System)" }]
       };
 
       var problems = [
@@ -803,7 +777,7 @@
         name: [{ use: "official", text: "Elena R.", family: "R.", given: ["Elena"] }],
         gender: "female",
         birthDate: "1992-08-22",
-        address: [{ text: "Mesa Valley Service Area, Rural West Texas", state: "TX" }]
+        address: [{ text: "Mesa Valley Rural Service Area" }]
       };
 
       var problems = [
@@ -970,7 +944,7 @@
         name: [{ use: "official", text: "James T.", family: "T.", given: ["James"] }],
         gender: "male",
         birthDate: "1968-03-09",
-        address: [{ text: "Outlying Rural Community near Mesa Valley, TX", state: "TX" }]
+        address: [{ text: "Outlying Rural Community near Mesa Valley" }]
       };
 
       var problems = [
@@ -1187,7 +1161,7 @@
 
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
-      document.getElementById("mesa-valley-list").hidden = true;
+      document.getElementById("mesa-valley-login").hidden = true;
       document.getElementById("record").hidden = false;
 
       var contextBanner = document.getElementById("case-context-banner");

@@ -51,6 +51,56 @@
       margin-top: 1rem;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
+    .org-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.9rem;
+      margin-top: 0.9rem;
+    }
+    .org-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      background: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .org-card:hover {
+      border-color: var(--primary);
+      box-shadow: 0 3px 10px rgba(15, 76, 129, 0.08);
+    }
+    .org-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--text);
+      margin: 0 0 0.25rem;
+    }
+    .org-meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin: 0 0 0.9rem;
+    }
+    .org-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      margin-bottom: 0.45rem;
+      width: fit-content;
+    }
+    .tag-rural {
+      background: #ccfbf1;
+      color: #115e59;
+    }
+    .tag-sandbox {
+      background: #e0f2fe;
+      color: #075985;
+    }
     .demo-banner {
       background: #f0fdfa;
       border: 1px solid #99f6e4;
@@ -235,6 +285,7 @@
       padding: 0.55rem 1rem;
       border-radius: 6px;
       font-weight: 600;
+      text-align: center;
     }
     .btn-link:hover {
       background: #0b3a63;
@@ -253,18 +304,38 @@
     </header>
 
     <section id="signed-out" class="card">
-      <p>Sign in with your patient health record to generate an International Patient Summary (IPS), review key vitals and lipid results, and create a scannable SMART Health Link for your receiving care team.</p>
-      <div class="action-row">
-        <a href="./launch.html" class="btn-link">Sign in to Patient Record</a>
-        <button id="open-mesa-valley" type="button" class="btn-demo">Mesa Valley</button>
-        <a href="./health.html" class="muted" style="margin-left:0.25rem;">System health check</a>
+      <h2>Select Your Health System</h2>
+      <p class="muted" style="margin:0;">Choose a participating health system to access patient records, generate an International Patient Summary (IPS), and create a scannable SMART Health Link for receiving care teams.</p>
+
+      <div class="org-grid">
+        <div class="org-card">
+          <div>
+            <span class="org-tag tag-rural">Rural Safety-Net Network</span>
+            <p class="org-title">Mesa Valley Health System</p>
+            <p class="org-meta">West Texas Rural Clinics &amp; Emergency Department &bull; Care Transition Census</p>
+          </div>
+          <button id="open-mesa-valley" type="button" class="btn-demo">Continue to Mesa Valley</button>
+        </div>
+
+        <div class="org-card">
+          <div>
+            <span class="org-tag tag-sandbox">SMART on FHIR R4</span>
+            <p class="org-title">Regional EHR Sandbox</p>
+            <p class="org-meta">Live FHIR R4 Server &bull; OAuth2 Patient Record Authentication</p>
+          </div>
+          <a href="./launch.html" class="btn-link">Sign in to Regional EHR</a>
+        </div>
       </div>
+
+      <p style="margin:0.9rem 0 0; text-align:right;">
+        <a href="./health.html" class="muted">System health check</a>
+      </p>
     </section>
 
     <section id="mesa-valley-list" class="card" hidden>
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-        <h2 style="margin:0;">Mesa Valley Health System — Transfer Patient Directory</h2>
-        <button id="back-home" type="button" class="btn-outline" style="padding:0.35rem 0.75rem; font-size:0.88rem;">&larr; Back</button>
+        <h2 style="margin:0;">Mesa Valley Health System &mdash; Transfer Patient Directory</h2>
+        <button id="back-home" type="button" class="btn-outline" style="padding:0.35rem 0.75rem; font-size:0.88rem;">&larr; Change Health System</button>
       </div>
       <p class="muted" style="margin:0.35rem 0 0.5rem;">Select a patient from the active Mesa Valley rural care transfer census to generate an International Patient Summary (IPS) and SMART Health Link QR code.</p>
       <input id="patient-filter" class="patient-search" type="search" placeholder="Filter patients by name, condition, or transfer setting...">
@@ -338,7 +409,7 @@
 
       <div class="action-row" style="margin-top:1.25rem;">
         <button id="switch-mv-patient" type="button" class="btn-outline" hidden>&larr; Switch Mesa Valley Patient</button>
-        <a href="./" id="sign-out">Sign out</a>
+        <a href="./" id="sign-out">Sign out / Change Health System</a>
       </div>
     </section>
 
@@ -724,4 +795,776 @@
     }
 
     function buildElenaRCase() {
-      var patientId = "mvhs-elena-r-3
+      var patientId = "mvhs-elena-r-34";
+      var patient = {
+        resourceType: "Patient",
+        id: patientId,
+        name: [{ use: "official", text: "Elena R.", family: "R.", given: ["Elena"] }],
+        gender: "female",
+        birthDate: "1992-08-22",
+        address: [{ text: "Mesa Valley Service Area, Rural West Texas", state: "TX" }]
+      };
+
+      var problems = [
+        {
+          resourceType: "Condition",
+          id: "cond-preg-01",
+          subject: { reference: "Patient/" + patientId },
+          code: {
+            coding: [{ system: "http://snomed.info/sct", code: "77386006", display: "Pregnancy" }],
+            text: "Intrauterine Pregnancy — 28 Weeks Gestation (High-Risk Maternal-Fetal Medicine Referral)"
+          }
+        },
+        {
+          resourceType: "Condition",
+          id: "cond-ghtn-02",
+          subject: { reference: "Patient/" + patientId },
+          code: {
+            coding: [{ system: "http://snomed.info/sct", code: "48194001", display: "Pregnancy-induced hypertension" }],
+            text: "Gestational Hypertension / Rule-Out Preeclampsia (New-Onset BP Elevation & Trace Proteinuria)"
+          }
+        }
+      ];
+
+      var allergies = [
+        {
+          resourceType: "AllergyIntolerance",
+          id: "alg-sulfa-01",
+          patient: { reference: "Patient/" + patientId },
+          code: {
+            coding: [{ system: "http://snomed.info/sct", code: "387406002", display: "Sulfonamide" }],
+            text: "Sulfonamides (Dermatitis / Rash)"
+          }
+        }
+      ];
+
+      var medications = [
+        {
+          resourceType: "MedicationRequest",
+          id: "med-labetalol-01",
+          status: "active",
+          intent: "order",
+          subject: { reference: "Patient/" + patientId },
+          medicationCodeableConcept: {
+            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "866511", display: "Labetalol Hydrochloride 100 MG Oral Tablet" }],
+            text: "Labetalol HCl 100 mg Oral Tablet (Initiated for Gestational Hypertension)"
+          }
+        },
+        {
+          resourceType: "MedicationRequest",
+          id: "med-aspirin-02",
+          status: "active",
+          intent: "order",
+          subject: { reference: "Patient/" + patientId },
+          medicationCodeableConcept: {
+            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "243670", display: "Aspirin 81 MG Oral Tablet" }],
+            text: "Low-Dose Aspirin 81 mg Oral Tablet (Preeclampsia Prophylaxis)"
+          }
+        },
+        {
+          resourceType: "MedicationRequest",
+          id: "med-prenatal-03",
+          status: "active",
+          intent: "order",
+          subject: { reference: "Patient/" + patientId },
+          medicationCodeableConcept: {
+            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "315246", display: "Prenatal Multivitamin" }],
+            text: "Prenatal Multivitamin with Folic Acid 800 mcg & Iron"
+          }
+        }
+      ];
+
+      var immunizations = [
+        {
+          resourceType: "Immunization",
+          id: "imm-tdap-01",
+          status: "completed",
+          patient: { reference: "Patient/" + patientId },
+          vaccineCode: {
+            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "115", display: "Tdap" }],
+            text: "Tdap Vaccine (Maternal Immunization — 28 Weeks)"
+          }
+        },
+        {
+          resourceType: "Immunization",
+          id: "imm-flu-02",
+          status: "completed",
+          patient: { reference: "Patient/" + patientId },
+          vaccineCode: {
+            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "140", display: "Influenza, seasonal" }],
+            text: "Influenza Vaccine (Seasonal Quadrivalent)"
+          }
+        }
+      ];
+
+      var results = [
+        {
+          resourceType: "Observation",
+          id: "obs-bp-elena-01",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-18T10:00:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
+          component: [
+            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 148, unit: "mmHg" } },
+            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 94, unit: "mmHg" } }
+          ]
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-height-elena-02",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-18T10:00:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
+          valueQuantity: { value: 162.6, unit: "cm" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-uprot-elena-03",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-18T10:15:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "2888-6", display: "Protein [Mass/volume] in Urine" }], text: "Urine Protein/Creatinine Ratio" },
+          valueQuantity: { value: 0.34, unit: "mg/mg" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-hdl-elena-04",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-09-12T09:00:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
+          valueQuantity: { value: 58, unit: "mg/dL" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-ldl-elena-05",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-09-12T09:00:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
+          valueQuantity: { value: 104, unit: "mg/dL" }
+        }
+      ];
+
+      return {
+        isMesaValleyCase: true,
+        contextNote: "<strong>Mesa Valley Health System (MVHS) Specialty Referral Summary:</strong> Rural prenatal care handoff to Regional Maternal-Fetal Medicine (MFM) hub hours away, eliminating faxed prenatal flow-sheets.",
+        patient: patient,
+        problems: problems,
+        allergies: allergies,
+        medications: medications,
+        immunizations: immunizations,
+        results: results,
+        targetedObservations: results
+      };
+    }
+
+    function buildJamesTCase() {
+      var patientId = "mvhs-james-t-58";
+      var patient = {
+        resourceType: "Patient",
+        id: patientId,
+        name: [{ use: "official", text: "James T.", family: "T.", given: ["James"] }],
+        gender: "male",
+        birthDate: "1968-03-09",
+        address: [{ text: "Outlying Rural Community near Mesa Valley, TX", state: "TX" }]
+      };
+
+      var problems = [
+        {
+          resourceType: "Condition",
+          id: "cond-acs-01",
+          subject: { reference: "Patient/" + patientId },
+          code: {
+            coding: [{ system: "http://snomed.info/sct", code: "394659003", display: "Acute coronary syndrome" }],
+            text: "Acute Chest Pain / Suspected Non-ST-Elevation Myocardial Infarction (NSTEMI) — Urgent Regional Cath Transfer"
+          }
+        },
+        {
+          resourceType: "Condition",
+          id: "cond-hlp-02",
+          subject: { reference: "Patient/" + patientId },
+          code: {
+            coding: [{ system: "http://snomed.info/sct", code: "55822004", display: "Hyperlipidemia" }],
+            text: "Mixed Hyperlipidemia"
+          }
+        },
+        {
+          resourceType: "Condition",
+          id: "cond-htn-03",
+          subject: { reference: "Patient/" + patientId },
+          code: {
+            coding: [{ system: "http://snomed.info/sct", code: "38341003", display: "Essential hypertension" }],
+            text: "Essential Hypertension"
+          }
+        }
+      ];
+
+      var allergies = [
+        {
+          resourceType: "AllergyIntolerance",
+          id: "alg-contrast-01",
+          patient: { reference: "Patient/" + patientId },
+          code: {
+            coding: [{ system: "http://snomed.info/sct", code: "293637006", display: "Allergy to contrast media" }],
+            text: "Iodinated Contrast Media (Prior Bronchospasm — Pre-Medication Required)"
+          }
+        }
+      ];
+
+      var medications = [
+        {
+          resourceType: "MedicationRequest",
+          id: "med-aspirin-james-01",
+          status: "active",
+          intent: "order",
+          subject: { reference: "Patient/" + patientId },
+          medicationCodeableConcept: {
+            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "243670", display: "Aspirin 325 MG Oral Tablet" }],
+            text: "Aspirin 325 mg Chewable Loading Dose (Administered in Mesa Valley ED)"
+          }
+        },
+        {
+          resourceType: "MedicationRequest",
+          id: "med-nitro-james-02",
+          status: "active",
+          intent: "order",
+          subject: { reference: "Patient/" + patientId },
+          medicationCodeableConcept: {
+            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "316365", display: "Nitroglycerin 0.4 MG Sublingual Tablet" }],
+            text: "Nitroglycerin 0.4 mg Sublingual Tablet PRN Chest Pain"
+          }
+        },
+        {
+          resourceType: "MedicationRequest",
+          id: "med-atorvastatin-03",
+          status: "active",
+          intent: "order",
+          subject: { reference: "Patient/" + patientId },
+          medicationCodeableConcept: {
+            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "617314", display: "Atorvastatin 40 MG Oral Tablet" }],
+            text: "Atorvastatin 40 mg Oral Tablet"
+          }
+        },
+        {
+          resourceType: "MedicationRequest",
+          id: "med-amlodipine-04",
+          status: "active",
+          intent: "order",
+          subject: { reference: "Patient/" + patientId },
+          medicationCodeableConcept: {
+            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "197361", display: "Amlodipine 10 MG Oral Tablet" }],
+            text: "Amlodipine 10 mg Oral Tablet"
+          }
+        }
+      ];
+
+      var immunizations = [
+        {
+          resourceType: "Immunization",
+          id: "imm-flu-james-01",
+          status: "completed",
+          patient: { reference: "Patient/" + patientId },
+          vaccineCode: {
+            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "140", display: "Influenza, seasonal" }],
+            text: "Influenza Vaccine (Seasonal Quadrivalent)"
+          }
+        }
+      ];
+
+      var results = [
+        {
+          resourceType: "Observation",
+          id: "obs-bp-james-01",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-18T11:05:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
+          component: [
+            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 158, unit: "mmHg" } },
+            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 92, unit: "mmHg" } }
+          ]
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-height-james-02",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-18T11:05:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
+          valueQuantity: { value: 180.3, unit: "cm" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-trop-james-03",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-18T11:20:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "89579-7", display: "Troponin I.cardiac [Mass/volume] in Serum or Plasma by High sensitivity method" }], text: "High-Sensitivity Cardiac Troponin I (Elevated)" },
+          valueQuantity: { value: 142, unit: "ng/L" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-hdl-james-04",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-08-19T08:45:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
+          valueQuantity: { value: 35, unit: "mg/dL" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-ldl-james-05",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-08-19T08:45:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
+          valueQuantity: { value: 154, unit: "mg/dL" }
+        }
+      ];
+
+      return {
+        isMesaValleyCase: true,
+        contextNote: "<strong>Mesa Valley Health System (MVHS) Acute ED Transfer Summary:</strong> Emergency stabilization and EMTALA transfer packet for regional cardiac catheterization center, flagging contrast allergy and elevated troponin.",
+        patient: patient,
+        problems: problems,
+        allergies: allergies,
+        medications: medications,
+        immunizations: immunizations,
+        results: results,
+        targetedObservations: results
+      };
+    }
+
+    function loadSummary(client) {
+      var id = client.patient.id;
+      var targetCodes = TARGET_OBSERVATIONS.reduce(function (acc, item) {
+        return acc.concat(item.codes);
+      }, []).join(",");
+
+      return Promise.all([
+        client.patient.read(),
+        search(client, "Condition", id, 50),
+        search(client, "AllergyIntolerance", id, 50),
+        search(client, "MedicationRequest", id, 50),
+        search(client, "Immunization", id, 50),
+        search(client, "Observation", id, 30, "&_sort=-date"),
+        searchByCode(client, "Observation", id, targetCodes)
+      ]).then(function (rows) {
+        summary = {
+          patient: rows[0],
+          problems: rows[1],
+          allergies: rows[2],
+          medications: rows[3],
+          immunizations: rows[4],
+          results: rows[5],
+          targetedObservations: rows[6]
+        };
+        return summary;
+      });
+    }
+
+    function search(client, type, patientId, count, extraParams) {
+      var url = type + "?patient=" + encodeURIComponent(patientId) + "&_count=" + (count || 20) + (extraParams || "");
+      return client.request(url)
+        .then(function (bundle) {
+          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+        })
+        .catch(function () { return []; });
+    }
+
+    function searchByCode(client, type, patientId, codesCsv) {
+      var url = type + "?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codesCsv) + "&_sort=-date&_count=20";
+      return client.request(url)
+        .then(function (bundle) {
+          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
+        })
+        .catch(function () { return []; });
+    }
+
+    function showSummary(data) {
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("mesa-valley-list").hidden = true;
+      document.getElementById("record").hidden = false;
+
+      var contextBanner = document.getElementById("case-context-banner");
+      var switchBtn = document.getElementById("switch-mv-patient");
+      if (data.isMesaValleyCase) {
+        contextBanner.hidden = false;
+        contextBanner.innerHTML = data.contextNote;
+        switchBtn.hidden = false;
+      } else {
+        contextBanner.hidden = true;
+        switchBtn.hidden = true;
+      }
+
+      var patient = data.patient;
+      document.getElementById("identity").textContent = [
+        formatName(patient),
+        capitalize(patient.gender) || "Gender not recorded",
+        formatReadableDate(patient.birthDate),
+        formatAge(patient.birthDate)
+      ].join("  •  ");
+
+      renderSafetyBanner(data);
+      renderKeyObservations(data.targetedObservations, data.results);
+
+      var cleanProblems = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
+        return codeText(item.code);
+      }));
+      var cleanAllergies = uniqueStrings(data.allergies.map(function (item) {
+        return codeText(item.code);
+      }));
+      var cleanMeds = deduplicateMedications(data.medications);
+      var cleanImmunizations = uniqueStrings(data.immunizations.map(function (item) {
+        return codeText(item.vaccineCode);
+      }));
+
+      fillList("problems", cleanProblems, function (name) { return name; });
+      fillList("allergies", cleanAllergies, function (name) { return name; });
+      fillList("medications", cleanMeds, function (name) { return name; });
+      fillList("immunizations", cleanImmunizations, function (name) { return name; });
+      var clinicalResults = data.results.filter(function (obs) {
+        return !/prapare|protocol for responding/i.test(codeText(obs.code));
+      });
+      fillList("results", clinicalResults, resultLine);
+    }
+
+    function renderSafetyBanner(data) {
+      var allergyNames = uniqueStrings(data.allergies.map(function (item) {
+        return codeText(item.code);
+      }));
+      document.getElementById("safety-allergies").textContent = allergyNames.length
+        ? allergyNames.join(", ")
+        : "No known allergies recorded in sandbox";
+
+      var highAlertPattern = /warfarin|apixaban|rivaroxaban|clopidogrel|prasugrel|ticagrelor|aspirin|heparin|enoxaparin|alteplase|insulin|nitroglycerin|metoprolol|amiodarone|furosemide|empagliflozin|labetalol/i;
+      var allMedNames = deduplicateMedications(data.medications);
+      var highAlertMeds = allMedNames.filter(function (name) { return highAlertPattern.test(name); });
+      document.getElementById("safety-meds").textContent = highAlertMeds.length
+        ? highAlertMeds.join(", ")
+        : (allMedNames.length ? "None flagged (see full medication list below)" : "No active medications recorded");
+
+      var clinicalConditions = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
+        return codeText(item.code);
+      }));
+      document.getElementById("safety-conditions").textContent = clinicalConditions.length
+        ? clinicalConditions.slice(0, 6).join("; ")
+        : "No acute or chronic conditions recorded";
+    }
+
+    function renderKeyObservations(targeted, fallbackResults) {
+      var container = document.getElementById("key-observations");
+      container.textContent = "";
+      var pool = (targeted || []).concat(fallbackResults || []);
+
+      TARGET_OBSERVATIONS.forEach(function (target) {
+        var match = findLatestByLoinc(pool, target.codes);
+        var box = document.createElement("div");
+        box.className = "metric-box";
+
+        var label = document.createElement("span");
+        label.className = "metric-label";
+        label.textContent = target.label;
+
+        var value = document.createElement("span");
+        value.className = "metric-value";
+        value.textContent = match ? formatObservationValue(match) : "Not recorded";
+
+        var dateSpan = document.createElement("span");
+        dateSpan.className = "metric-date";
+        dateSpan.textContent = (match && match.effectiveDateTime)
+          ? "Recorded: " + formatReadableDate(match.effectiveDateTime.slice(0, 10))
+          : "";
+
+        box.appendChild(label);
+        box.appendChild(value);
+        if (dateSpan.textContent) box.appendChild(dateSpan);
+        container.appendChild(box);
+      });
+    }
+
+    function findLatestByLoinc(observations, loincList) {
+      var matches = observations.filter(function (obs) {
+        var codings = (obs.code && obs.code.coding) || [];
+        return codings.some(function (c) { return loincList.indexOf(c.code) !== -1; });
+      });
+      matches.sort(function (a, b) {
+        return (b.effectiveDateTime || "").localeCompare(a.effectiveDateTime || "");
+      });
+      return matches[0] || null;
+    }
+
+    function formatObservationValue(resource) {
+      if (Array.isArray(resource.component) && resource.component.length) {
+        var sys = null;
+        var dia = null;
+        resource.component.forEach(function (comp) {
+          var codes = ((comp.code && comp.code.coding) || []).map(function (c) { return c.code; });
+          if (codes.indexOf("8480-6") !== -1 && comp.valueQuantity) {
+            sys = Math.round(comp.valueQuantity.value);
+          }
+          if (codes.indexOf("8462-4") !== -1 && comp.valueQuantity) {
+            dia = Math.round(comp.valueQuantity.value);
+          }
+        });
+        if (sys !== null && dia !== null) {
+          return sys + "/" + dia + " mmHg";
+        }
+        return resource.component.map(function (c) {
+          var compName = codeText(c.code);
+          var compVal = c.valueQuantity
+            ? (roundNum(c.valueQuantity.value) + " " + cleanUnit(c.valueQuantity.unit)).trim()
+            : (c.valueCodeableConcept ? codeText(c.valueCodeableConcept) : "");
+          return compName && compVal ? (compName + " = " + compVal) : compVal;
+        }).filter(Boolean).join("; ");
+      }
+
+      if (resource.valueQuantity && resource.valueQuantity.value != null) {
+        var unit = cleanUnit(resource.valueQuantity.unit);
+        return (roundNum(resource.valueQuantity.value) + (unit ? " " + unit : "")).trim();
+      }
+      if (resource.valueCodeableConcept) return codeText(resource.valueCodeableConcept);
+      if (resource.valueString) return resource.valueString;
+      return "Recorded";
+    }
+
+    function cleanUnit(unit) {
+      if (!unit) return "";
+      return unit.replace(/\{[^}]+\}/g, "").trim();
+    }
+
+    function roundNum(val) {
+      return typeof val === "number" ? Number(val.toFixed(1)) : val;
+    }
+
+    function filterClinicalConditions(conditions) {
+      var nonClinicalPattern = /medication review due|employment|unemployed|education|school|social contact|stress|housing|finding|gingivitis|dental|caries|cerumen/i;
+      var filtered = conditions.filter(function (item) {
+        var text = codeText(item.code);
+        return text && !nonClinicalPattern.test(text);
+      });
+      return filtered.length ? filtered : conditions;
+    }
+
+    function deduplicateMedications(medRequests) {
+      var names = medRequests.map(medicationName).filter(function (name) {
+        return name && name !== "Medication";
+      });
+      return uniqueStrings(names);
+    }
+
+    function uniqueStrings(arr) {
+      var seen = {};
+      return arr.filter(function (item) {
+        var clean = (item || "").trim();
+        var key = clean.toLowerCase();
+        if (!clean || seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
+    }
+
+    function fillList(id, items, label) {
+      var list = document.getElementById(id);
+      list.textContent = "";
+      if (!items.length) {
+        var empty = document.createElement("li");
+        empty.textContent = "None recorded";
+        list.appendChild(empty);
+        return;
+      }
+      items.forEach(function (item) {
+        var li = document.createElement("li");
+        li.textContent = label(item) || "Unnamed";
+        list.appendChild(li);
+      });
+    }
+
+    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
+    // then put that short manifest URL in the link. Spec:
+    // https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html
+    async function createHealthLink(data) {
+      var status = document.getElementById("share-status");
+      status.textContent = "Encrypting the summary…";
+      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      var bundle = ipsBundle(data);
+      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      var key = base64url(keyBytes);
+      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        .encrypt(keyBytes);
+
+      status.textContent = "Hosting the encrypted file…";
+      var created = await fetch("https://api.vaxx.link/api/shl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
+      var shl = await created.json();
+      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
+        method: "POST",
+        headers: {
+          "content-type": "application/fhir+json",
+          authorization: "Bearer " + shl.managementToken
+        },
+        body: token
+      });
+      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
+
+      var payload = {
+        url: "https://api.vaxx.link/api/shl/" + shl.id,
+        key: key,
+        label: "International Patient Summary"
+      };
+      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
+      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
+
+      var box = document.getElementById("share-link");
+      box.hidden = false;
+      box.value = viewer;
+      await drawQr(viewer);
+      status.textContent = "Scan this code, or copy the link.";
+    }
+
+    function drawQr(text) {
+      var holder = document.getElementById("qr");
+      holder.style.display = "block";
+      holder.textContent = "";
+      new QRCode(holder, {
+        text: text,
+        width: 240,
+        height: 240,
+        correctLevel: QRCode.CorrectLevel.L
+      });
+    }
+
+    function ipsBundle(data) {
+      var patient = data.patient;
+      var entries = [entry(patient)];
+      var problems = data.problems.map(entry);
+      var allergies = data.allergies.map(entry);
+      var medications = data.medications.map(entry);
+      var immunizations = data.immunizations.map(entry);
+      var results = data.results.map(entry);
+      entries = entries.concat(problems, allergies, medications, immunizations, results);
+
+      var composition = {
+        resourceType: "Composition",
+        status: "final",
+        type: loinc("60591-5", "Patient summary Document"),
+        subject: { reference: "urn:uuid:" + patient.id },
+        date: new Date().toISOString(),
+        title: "International Patient Summary",
+        author: [{ display: "Rural-to-Hub Emergency Handoff App" }],
+        section: [
+          section("Problems", "11450-4", problems),
+          section("Allergies and intolerances", "48765-2", allergies),
+          section("Medications", "10160-0", medications),
+          section("Immunizations", "11369-6", immunizations),
+          section("Results", "30954-2", results)
+        ]
+      };
+      entries.unshift(entry(composition));
+
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: new Date().toISOString(),
+        entry: entries
+      };
+    }
+
+    function entry(resource) {
+      if (!resource.id) resource.id = crypto.randomUUID();
+      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
+    }
+
+    function section(title, code, entries) {
+      var section = { title: title, code: loinc(code, title) };
+      if (entries.length) {
+        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
+      } else {
+        section.emptyReason = { text: "No information available" };
+      }
+      return section;
+    }
+
+    function loinc(code, display) {
+      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
+    }
+
+    function codeText(codeable) {
+      if (!codeable) return "";
+      if (codeable.text) return codeable.text;
+      var coding = (codeable.coding || [])[0];
+      return (coding && (coding.display || coding.code)) || "";
+    }
+
+    function medicationName(resource) {
+      return codeText(resource.medicationCodeableConcept)
+        || (resource.medicationReference && resource.medicationReference.display)
+        || "Medication";
+    }
+
+    function resultLine(resource) {
+      var name = codeText(resource.code) || "Result";
+      return name + ": " + formatObservationValue(resource);
+    }
+
+    function formatName(patient) {
+      var names = Array.isArray(patient.name) ? patient.name : [];
+      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
+      if (!name) return "Name not recorded";
+      if (name.text) return name.text;
+      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
+      return (given + " " + (name.family || "")).trim() || "Name not recorded";
+    }
+
+    function formatReadableDate(isoDate) {
+      if (!isoDate) return "Birth date not recorded";
+      var parts = isoDate.split("-");
+      if (parts.length < 3) return isoDate;
+      var months = [
+        "January", "February", "March", "April", "May", "June",
+        "July", "August", "September", "October", "November", "December"
+      ];
+      var monthName = months[Number(parts[1]) - 1] || parts[1];
+      return monthName + " " + Number(parts[2]) + ", " + parts[0];
+    }
+
+    function formatAge(birthDate) {
+      if (!birthDate) return "Age not recorded";
+      var parts = birthDate.split("-");
+      var year = Number(parts[0]);
+      var month = Number(parts[1] || 1) - 1;
+      var day = Number(parts[2] || 1);
+      var today = new Date();
+      var age = today.getFullYear() - year;
+      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
+      return age + " years old";
+    }
+
+    function capitalize(str) {
+      if (!str) return "";
+      return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    function base64url(value) {
+      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+      var binary = "";
+      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    }
+
+    function showError(error) {
+      var node = document.getElementById("error");
+      node.hidden = false;
+      node.textContent = (error && error.message) || String(error);
+    }
+  </script>
+</body>
+</html>

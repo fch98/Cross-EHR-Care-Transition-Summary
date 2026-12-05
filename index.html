@@ -158,6 +158,11 @@
       background-color: var(--primary-dark);
     }
 
+    .btn-primary:disabled {
+      background-color: #94a3b8;
+      cursor: not-allowed;
+    }
+
     .btn-green {
       background-color: #16a34a;
       color: #ffffff;
@@ -552,11 +557,25 @@
       color: var(--primary);
       font-weight: 600;
       text-decoration: underline;
-      cursor: pointer;
     }
 
     .shl-card.rx-card .web-link-box a {
       color: var(--rx-teal);
+    }
+
+    .shl-raw-code {
+      display: block;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 5px 7px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.7rem;
+      color: #334155;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 8px;
     }
 
     .shl-meta {
@@ -565,54 +584,15 @@
       margin-top: 8px;
     }
 
-    /* Viewer Modal for Clickable Web Links */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 1000;
-    }
-
-    .modal-panel {
-      background: #ffffff;
-      border-radius: 8px;
-      max-width: 680px;
-      width: 100%;
-      max-height: 85vh;
-      overflow-y: auto;
-      padding: 22px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-    }
-
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid var(--border);
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-
-    .modal-header h3 {
-      margin: 0;
-      font-size: 1.1rem;
-      color: var(--primary);
-    }
-
-    .fhir-json-preview {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px;
-      border-radius: 6px;
-      font-family: monospace;
-      font-size: 0.78rem;
-      overflow-x: auto;
-      white-space: pre-wrap;
+    .shl-status-msg {
       margin-top: 12px;
+      padding: 10px 14px;
+      background: #e0f2fe;
+      border: 1px solid #bae6fd;
+      border-radius: 6px;
+      color: #0369a1;
+      font-size: 0.88rem;
+      font-weight: 500;
     }
 
     .hidden {
@@ -640,7 +620,7 @@
     <section id="launch-view" class="card">
       <h2>Select Your Health System or FHIR Sandbox</h2>
       <p class="desc">
-        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below (listed alphabetically), then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate scannable SMART Health Link QR codes and shareable web links.
+        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below (listed alphabetically), then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate scannable SMART Health Link QR codes and shareable viewer links.
       </p>
 
       <label for="facility-select">Participating Health System / Endpoint (A–Z)</label>
@@ -804,16 +784,18 @@
       <div class="card">
         <h2>SMART Health Link (SHL) — International Patient Summary &amp; e-Prescription</h2>
         <p class="desc">
-          Generate two separate HL7 SMART Health Link packages—each with a scannable QR code and a clickable, shareable web link: one for the <strong>International Patient Summary (IPS)</strong> and one for <strong>e-Prescriptions</strong>.
+          Generate two separate encrypted HL7 SMART Health Links (<code>shlink:/...</code>) with scannable QR codes and direct links to the official SMART Health Link Viewer (<code>viewer.tcpdev.org</code>): one for the full <strong>International Patient Summary (IPS)</strong> and one for <strong>e-Prescriptions</strong>.
         </p>
         <div class="btn-row">
-          <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; e-Prescription QR + Web Links</button>
+          <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; e-Prescription QR + Viewer Links</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
           <button id="btn-test-timeout" class="link-btn" type="button">Test 10s HIPAA Timeout Demo</button>
         </div>
 
+        <div id="shl-gen-status" class="shl-status-msg hidden"></div>
+
         <div id="shl-output" class="dual-shl-grid hidden">
-          <!-- QR + WEB LINK 1: INTERNATIONAL PATIENT SUMMARY (IPS) -->
+          <!-- QR + LINK 1: INTERNATIONAL PATIENT SUMMARY (IPS) -->
           <div class="shl-card">
             <div class="shl-card-header">
               <span class="shl-card-title">1. International Patient Summary (IPS)</span>
@@ -822,20 +804,21 @@
             <div class="shl-body">
               <div id="qrcode-summary" class="qr-frame"></div>
               <div class="shl-info">
-                <p>HL7 IPS FHIR Bundle (<code>Patient/$summary</code>) with allergies, problems, vitals &amp; reconciled medications.</p>
+                <p>Encrypted HL7 IPS FHIR Bundle (<code>Patient/$summary</code>) with demographics, problems, allergies, immunizations, labs &amp; medications.</p>
                 <div class="web-link-box">
-                  <strong>Shareable Web Link:</strong><br />
-                  <a id="link-open-ips" href="#ips-viewer">Open International Patient Summary (IPS) Viewer ↗</a>
+                  <strong>Direct Viewer Link:</strong><br />
+                  <a id="link-open-ips" href="#" target="_blank" rel="noopener noreferrer">Open IPS in SMART Health Link Viewer ↗</a>
                 </div>
+                <code id="shl-ips-string" class="shl-raw-code"></code>
                 <div class="btn-row">
-                  <button id="btn-copy-summary-shl" class="btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Copy IPS Web &amp; SHL Link</button>
+                  <button id="btn-copy-summary-shl" class="btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Copy IPS shlink:/</button>
                 </div>
                 <div id="shl-summary-meta" class="shl-meta"></div>
               </div>
             </div>
           </div>
 
-          <!-- QR + WEB LINK 2: E-PRESCRIPTION / PHARMACY -->
+          <!-- QR + LINK 2: E-PRESCRIPTION / PHARMACY -->
           <div class="shl-card rx-card">
             <div class="shl-card-header">
               <span class="shl-card-title">2. e-Prescription (Rx)</span>
@@ -844,13 +827,14 @@
             <div class="shl-body">
               <div id="qrcode-rx" class="qr-frame"></div>
               <div class="shl-info">
-                <p id="rx-qr-desc">FHIR <code>MedicationRequest</code> bundle with active/updated prescriptions for pharmacy dispensing.</p>
+                <p id="rx-qr-desc">Encrypted FHIR <code>MedicationRequest</code> bundle with active/reconciled prescriptions for pharmacy dispensing.</p>
                 <div class="web-link-box">
-                  <strong>Shareable Web Link:</strong><br />
-                  <a id="link-open-rx" href="#rx-viewer">Open e-Prescription Pharmacy Packet ↗</a>
+                  <strong>Direct Viewer Link:</strong><br />
+                  <a id="link-open-rx" href="#" target="_blank" rel="noopener noreferrer">Open e-Prescription in SMART Health Link Viewer ↗</a>
                 </div>
+                <code id="shl-rx-string" class="shl-raw-code"></code>
                 <div class="btn-row">
-                  <button id="btn-copy-rx-shl" class="btn-rx" type="button">Copy e-Prescription Web &amp; SHL Link</button>
+                  <button id="btn-copy-rx-shl" class="btn-rx" type="button">Copy e-Prescription shlink:/</button>
                 </div>
                 <div id="shl-rx-meta" class="shl-meta"></div>
               </div>
@@ -861,19 +845,9 @@
     </section>
   </div>
 
-  <!-- MODAL FOR CLICKABLE WEB LINK PREVIEW -->
-  <div id="shl-viewer-modal" class="modal-backdrop hidden">
-    <div class="modal-panel">
-      <div class="modal-header">
-        <h3 id="modal-title">SMART Health Link Viewer</h3>
-        <button id="btn-close-modal" class="btn-secondary" type="button" style="padding: 5px 12px; font-size: 0.82rem;">Close</button>
-      </div>
-      <div id="modal-body-content" style="font-size: 0.92rem;"></div>
-      <pre id="modal-fhir-json" class="fhir-json-preview"></pre>
-    </div>
-  </div>
+  <script type="module">
+    import * as jose from "https://cdn.jsdelivr.net/npm/jose@5.9.6/+esm";
 
-  <script>
     const launchView = document.getElementById("launch-view");
     const mesaValleyPortal = document.getElementById("mesa-valley-portal");
     const summaryView = document.getElementById("summary-view");
@@ -889,10 +863,12 @@
 
     let currentMode = "outbound";
     let isLiveFhir = false;
+    let currentFhirClient = null;
     let currentPatientName = "Patient";
     let currentPatientId = "fhir-patient";
-    let currentSummaryWebUrl = "";
-    let currentRxWebUrl = "";
+    let currentPatientResource = null;
+    let currentSummaryShl = "";
+    let currentRxShl = "";
     let currentLiveAllergies = [];
     let currentLiveConditions = [];
     let currentLiveMeds = [];
@@ -910,15 +886,19 @@
           {
             id: "mv-pat-robert-miller",
             name: "Robert Miller",
+            given: ["Robert"],
+            family: "Miller",
+            gender: "male",
+            birthDate: "1961-04-12",
             allergies: "Penicillin (Hives / Severe Rash)",
             outboundMedsHighlight: "Furosemide 20 mg Oral Tablet (Rural Baseline), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
             returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Doubled at Urban Cardiology Hub vs. 20 mg Mesa Valley record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
             conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (dyspnea, bilateral +2 pitting edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
             vitals: {
-              height: { val: "175.3 cm", date: "Recorded: October 18, 2026" },
-              bp: { val: "164/96 mmHg", date: "Recorded: October 18, 2026" },
-              hdl: { val: "38 mg/dL", date: "Recorded: October 8, 2026" },
-              ldl: { val: "118 mg/dL", date: "Recorded: October 8, 2026" }
+              height: { val: "175.3 cm", num: 175.3, unit: "cm", code: "8302-2", display: "Body Height", dateIso: "2026-10-18T14:30:00Z", date: "Recorded: October 18, 2026" },
+              bp: { val: "164/96 mmHg", sys: 164, dia: 96, dateIso: "2026-10-18T14:30:00Z", date: "Recorded: October 18, 2026" },
+              hdl: { val: "38 mg/dL", num: 38, unit: "mg/dL", code: "2085-9", display: "HDL Cholesterol", dateIso: "2026-10-08T09:15:00Z", date: "Recorded: October 8, 2026" },
+              ldl: { val: "118 mg/dL", num: 118, unit: "mg/dL", code: "2089-1", display: "LDL Cholesterol", dateIso: "2026-10-08T09:15:00Z", date: "Recorded: October 8, 2026" }
             },
             problems: [
               "Stage C Heart Failure — Acute Decompensation",
@@ -948,15 +928,19 @@
           {
             id: "mv-pat-elena-rostova",
             name: "Elena Rostova",
+            given: ["Elena"],
+            family: "Rostova",
+            gender: "female",
+            birthDate: "1968-09-23",
             allergies: "Sulfonamides / Sulfa Drugs (Anaphylaxis Risk)",
             outboundMedsHighlight: "Metformin HCl 1000 mg Oral Tablet BID, Glipizide ER 10 mg Oral Tablet, Lisinopril 20 mg Oral Tablet",
             returnMedsHighlight: "Insulin Glargine 22 Units SubQ Bedtime — NEW DISCHARGE INSULIN (Glipizide discontinued at Urban Center; monitor fasting glucose)",
             conditionsHighlight: "Uncontrolled Type 2 Diabetes Mellitus with Hyperglycemia (HbA1c 10.4%); Infected Right Plantar Diabetic Foot Ulcer; Stage 3a Chronic Kidney Disease",
             vitals: {
-              height: { val: "162.6 cm", date: "Recorded: November 12, 2026" },
-              bp: { val: "148/88 mmHg", date: "Recorded: November 12, 2026" },
-              hdl: { val: "42 mg/dL", date: "Recorded: November 10, 2026" },
-              ldl: { val: "134 mg/dL", date: "Recorded: November 10, 2026" }
+              height: { val: "162.6 cm", num: 162.6, unit: "cm", code: "8302-2", display: "Body Height", dateIso: "2026-11-12T10:00:00Z", date: "Recorded: November 12, 2026" },
+              bp: { val: "148/88 mmHg", sys: 148, dia: 88, dateIso: "2026-11-12T10:00:00Z", date: "Recorded: November 12, 2026" },
+              hdl: { val: "42 mg/dL", num: 42, unit: "mg/dL", code: "2085-9", display: "HDL Cholesterol", dateIso: "2026-11-10T08:45:00Z", date: "Recorded: November 10, 2026" },
+              ldl: { val: "134 mg/dL", num: 134, unit: "mg/dL", code: "2089-1", display: "LDL Cholesterol", dateIso: "2026-11-10T08:45:00Z", date: "Recorded: November 10, 2026" }
             },
             problems: [
               "Uncontrolled Type 2 Diabetes Mellitus with Hyperglycemia",
@@ -980,15 +964,19 @@
           {
             id: "mv-pat-david-chen",
             name: "David Chen",
+            given: ["David"],
+            family: "Chen",
+            gender: "male",
+            birthDate: "1957-02-14",
             allergies: "Aspirin (Bronchospasm / Asthma Exacerbation)",
             outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
             returnMedsHighlight: "Prednisone 40 mg Oral Taper — NEW DISCHARGE STEROID BURST (5-day taper; pulse oximetry & pulmonary follow-up in 72h)",
             conditionsHighlight: "Severe COPD with Acute Hypercapnic Exacerbation (SpO2 86% on room air at clinic); Tobacco Dependence (Former Smoker); Osteopenia",
             vitals: {
-              height: { val: "172.0 cm", date: "Recorded: November 28, 2026" },
-              bp: { val: "138/84 mmHg", date: "Recorded: November 28, 2026" },
-              hdl: { val: "49 mg/dL", date: "Recorded: October 22, 2026" },
-              ldl: { val: "102 mg/dL", date: "Recorded: October 22, 2026" }
+              height: { val: "172.0 cm", num: 172.0, unit: "cm", code: "8302-2", display: "Body Height", dateIso: "2026-11-28T11:20:00Z", date: "Recorded: November 28, 2026" },
+              bp: { val: "138/84 mmHg", sys: 138, dia: 84, dateIso: "2026-11-28T11:20:00Z", date: "Recorded: November 28, 2026" },
+              hdl: { val: "49 mg/dL", num: 49, unit: "mg/dL", code: "2085-9", display: "HDL Cholesterol", dateIso: "2026-10-22T09:00:00Z", date: "Recorded: October 22, 2026" },
+              ldl: { val: "102 mg/dL", num: 102, unit: "mg/dL", code: "2089-1", display: "LDL Cholesterol", dateIso: "2026-10-22T09:00:00Z", date: "Recorded: October 22, 2026" }
             },
             problems: [
               "Severe Chronic Obstructive Pulmonary Disease (COPD) — Acute Exacerbation",
@@ -1016,8 +1004,8 @@
     // ==========================================
     // HIPAA AUTOMATIC INACTIVITY LOGOFF (5 MIN)
     // ==========================================
-    const HIPAA_TIMEOUT_SECONDS = 300; // 5 minutes
-    const WARNING_THRESHOLD_SECONDS = 60; // Warn at 60 seconds remaining
+    const HIPAA_TIMEOUT_SECONDS = 300;
+    const WARNING_THRESHOLD_SECONDS = 60;
     let secondsRemaining = HIPAA_TIMEOUT_SECONDS;
     let countdownInterval = null;
 
@@ -1155,9 +1143,18 @@
 
     function loadMesaValleyPatient(pat) {
       isLiveFhir = false;
+      currentFhirClient = null;
       currentPatientName = pat.name;
       currentPatientId = pat.id;
       window.activeMesaValleyPatient = pat;
+
+      currentPatientResource = {
+        resourceType: "Patient",
+        id: pat.id,
+        name: [{ use: "official", family: pat.family, given: pat.given }],
+        gender: pat.gender,
+        birthDate: pat.birthDate
+      };
 
       const facilityName = `Mesa Valley Rural Health Clinic (${selectedMesaValleyDoctorName})`;
       sessionStorage.setItem("selectedFacility", facilityName);
@@ -1185,7 +1182,7 @@
     }
 
     // ==========================================
-    // SHARED CLINICAL SUMMARY & DUAL QR + WEB LINK LOGIC
+    // SHARED CLINICAL SUMMARY & DIRECTION LOGIC
     // ==========================================
     function updateDirectionUI(mode) {
       currentMode = mode;
@@ -1213,10 +1210,6 @@
           renderList("meds-list", mvPat.returnMedsList);
         }
       }
-
-      if (!document.getElementById("shl-output").classList.contains("hidden")) {
-        generateDualSmartHealthLinks();
-      }
     }
 
     function renderList(elementId, items) {
@@ -1238,6 +1231,7 @@
 
     async function loadLiveFhirData(client) {
       isLiveFhir = true;
+      currentFhirClient = client;
       window.activeMesaValleyPatient = null;
       errorBox.style.display = "none";
       warningBox.style.display = "none";
@@ -1252,6 +1246,7 @@
 
       try {
         const patient = await client.patient.read();
+        currentPatientResource = patient;
         currentPatientId = patient.id || client.patient.id || "fhir-patient";
         const nameObj = (patient.name && patient.name[0]) || {};
         const given = (nameObj.given || []).join(" ");
@@ -1260,32 +1255,24 @@
         document.getElementById("patient-identity").textContent = currentPatientName;
 
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
-        currentLiveAllergies = (allergyRes.entry || []).map(e => {
-          const r = e.resource;
-          return r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy";
-        });
+        currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource);
+        const allergyLabels = currentLiveAllergies.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy");
         document.getElementById("safety-allergies").textContent =
-          currentLiveAllergies.length ? currentLiveAllergies.join("; ") : "No known allergies recorded in sandbox";
+          allergyLabels.length ? allergyLabels.join("; ") : "No known allergies recorded in sandbox";
 
         const condRes = await client.request(`Condition?patient=${client.patient.id}`);
-        const conditions = (condRes.entry || []).map(e => {
-          const r = e.resource;
-          return r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition";
-        });
-        currentLiveConditions = [...new Set(conditions)];
+        currentLiveConditions = (condRes.entry || []).map(e => e.resource);
+        const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
         document.getElementById("safety-conditions").textContent =
-          currentLiveConditions.length ? currentLiveConditions.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
-        renderList("problems-list", currentLiveConditions.length ? currentLiveConditions : ["No active or historical problems recorded in sandbox."]);
+          conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
+        renderList("problems-list", conditionLabels.length ? conditionLabels : ["No active or historical problems recorded in sandbox."]);
 
         const medRes = await client.request(`MedicationRequest?patient=${client.patient.id}`);
-        const meds = (medRes.entry || []).map(e => {
-          const r = e.resource;
-          return r.medicationCodeableConcept?.text || r.medicationCodeableConcept?.coding?.[0]?.display || "Prescribed Medication";
-        });
-        currentLiveMeds = [...new Set(meds)];
+        currentLiveMeds = (medRes.entry || []).map(e => e.resource);
+        const medLabels = [...new Set(currentLiveMeds.map(r => r.medicationCodeableConcept?.text || r.medicationCodeableConcept?.coding?.[0]?.display || "Prescribed Medication"))];
         document.getElementById("safety-meds").textContent =
-          currentLiveMeds.length ? currentLiveMeds.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
-        renderList("meds-list", currentLiveMeds.length ? currentLiveMeds : ["No active medication requests found in sandbox."]);
+          medLabels.length ? medLabels.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
+        renderList("meds-list", medLabels.length ? medLabels : ["No active medication requests found in sandbox."]);
 
         const obsRes = await client.request(`Observation?patient=${client.patient.id}&category=vital-signs,laboratory&_sort=-date&_count=50`);
         const entries = obsRes.entry || [];
@@ -1328,160 +1315,333 @@
       }
     }
 
-    function toBase64Url(str) {
-      return btoa(unescape(encodeURIComponent(str)))
-        .replace(/\+/g, "-")
-        .replace(/\//g, "_")
-        .replace(/=+$/, "");
+    // ==========================================
+    // REAL SHL ENCRYPTION & VIEWER.TCPDEV.ORG BUILDER
+    // ==========================================
+    function toBase64Url(bytesOrStr) {
+      let binary = "";
+      if (typeof bytesOrStr === "string") {
+        const bytes = new TextEncoder().encode(bytesOrStr);
+        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      } else {
+        for (let i = 0; i < bytesOrStr.length; i++) binary += String.fromCharCode(bytesOrStr[i]);
+      }
+      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
-    function generateDualSmartHealthLinks() {
+    function buildMesaValleyFhirBundle(type) {
+      const mvPat = window.activeMesaValleyPatient;
+      const nowIso = new Date().toISOString();
+      const patRef = `Patient/${mvPat.id}`;
+      const entries = [{ fullUrl: `urn:uuid:${mvPat.id}`, resource: currentPatientResource }];
+
+      const activeMeds = currentMode === "outbound" ? mvPat.outboundMedsList : mvPat.returnMedsList;
+      const medRefs = [];
+
+      activeMeds.forEach((medText, i) => {
+        const medId = `med-${mvPat.id}-${i + 1}`;
+        medRefs.push({ reference: `MedicationRequest/${medId}` });
+        entries.push({
+          fullUrl: `urn:uuid:${medId}`,
+          resource: {
+            resourceType: "MedicationRequest",
+            id: medId,
+            status: "active",
+            intent: "order",
+            authoredOn: nowIso,
+            subject: { reference: patRef, display: mvPat.name },
+            medicationCodeableConcept: { text: medText }
+          }
+        });
+      });
+
+      if (type === "rx") {
+        return {
+          resourceType: "Bundle",
+          type: "collection",
+          timestamp: nowIso,
+          entry: entries
+        };
+      }
+
+      // Full IPS Document Bundle for Provider / EHR
+      const allergyId = `allergy-${mvPat.id}`;
+      entries.push({
+        fullUrl: `urn:uuid:${allergyId}`,
+        resource: {
+          resourceType: "AllergyIntolerance",
+          id: allergyId,
+          clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", code: "active" }] },
+          code: { text: mvPat.allergies },
+          patient: { reference: patRef }
+        }
+      });
+
+      const condRefs = [];
+      mvPat.problems.forEach((probText, i) => {
+        const condId = `cond-${mvPat.id}-${i + 1}`;
+        condRefs.push({ reference: `Condition/${condId}` });
+        entries.push({
+          fullUrl: `urn:uuid:${condId}`,
+          resource: {
+            resourceType: "Condition",
+            id: condId,
+            clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/condition-clinical", code: "active" }] },
+            code: { text: probText },
+            subject: { reference: patRef }
+          }
+        });
+      });
+
+      const obsRefs = [];
+      [mvPat.vitals.height, mvPat.vitals.hdl, mvPat.vitals.ldl].forEach((v, i) => {
+        const obsId = `obs-${mvPat.id}-${i + 1}`;
+        obsRefs.push({ reference: `Observation/${obsId}` });
+        entries.push({
+          fullUrl: `urn:uuid:${obsId}`,
+          resource: {
+            resourceType: "Observation",
+            id: obsId,
+            status: "final",
+            code: { coding: [{ system: "http://loinc.org", code: v.code, display: v.display }], text: v.display },
+            subject: { reference: patRef },
+            effectiveDateTime: v.dateIso,
+            valueQuantity: { value: v.num, unit: v.unit }
+          }
+        });
+      });
+
+      const bpId = `obs-bp-${mvPat.id}`;
+      obsRefs.push({ reference: `Observation/${bpId}` });
+      entries.push({
+        fullUrl: `urn:uuid:${bpId}`,
+        resource: {
+          resourceType: "Observation",
+          id: bpId,
+          status: "final",
+          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
+          subject: { reference: patRef },
+          effectiveDateTime: mvPat.vitals.bp.dateIso,
+          component: [
+            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }] }, valueQuantity: { value: mvPat.vitals.bp.sys, unit: "mmHg" } },
+            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }] }, valueQuantity: { value: mvPat.vitals.bp.dia, unit: "mmHg" } }
+          ]
+        }
+      });
+
+      const deviceId = "device-cross-ehr-app";
+      entries.push({
+        fullUrl: `urn:uuid:${deviceId}`,
+        resource: {
+          resourceType: "Device",
+          id: deviceId,
+          deviceName: [{ name: "Cross-EHR Care Transition Summary App", type: "user-friendly-name" }]
+        }
+      });
+
+      const composition = {
+        resourceType: "Composition",
+        id: `ips-comp-${mvPat.id}`,
+        status: "final",
+        type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
+        subject: { reference: patRef, display: mvPat.name },
+        date: nowIso,
+        author: [{ reference: `Device/${deviceId}`, display: "Cross-EHR Care Transition Summary App" }],
+        title: "International Patient Summary",
+        section: [
+          { title: "Allergies and Intolerances", code: { coding: [{ system: "http://loinc.org", code: "48765-2" }] }, entry: [{ reference: `AllergyIntolerance/${allergyId}` }] },
+          { title: "Active Problems", code: { coding: [{ system: "http://loinc.org", code: "11450-4" }] }, entry: condRefs },
+          { title: "Medication Summary", code: { coding: [{ system: "http://loinc.org", code: "10160-0" }] }, entry: medRefs },
+          { title: "Vital Signs & Laboratory Results", code: { coding: [{ system: "http://loinc.org", code: "8716-3" }] }, entry: obsRefs }
+        ]
+      };
+
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: nowIso,
+        entry: [{ fullUrl: `urn:uuid:ips-comp-${mvPat.id}`, resource: composition }, ...entries]
+      };
+    }
+
+    async function buildLiveFhirBundle(type) {
+      if (type === "rx") {
+        const nowIso = new Date().toISOString();
+        const entries = [];
+        if (currentPatientResource) {
+          entries.push({ fullUrl: `Patient/${currentPatientId}`, resource: currentPatientResource });
+        }
+        currentLiveMeds.forEach(med => {
+          entries.push({ fullUrl: `MedicationRequest/${med.id || Math.random().toString(36).slice(2)}`, resource: med });
+        });
+        return {
+          resourceType: "Bundle",
+          type: "collection",
+          timestamp: nowIso,
+          entry: entries
+        };
+      }
+
+      // Try native FHIR $summary operation first (returns complete IPS with immunizations, labs, SDOH, conditions, meds)
+      try {
+        const ipsBundle = await currentFhirClient.request(`Patient/${currentPatientId}/$summary`);
+        if (ipsBundle && ipsBundle.resourceType === "Bundle" && Array.isArray(ipsBundle.entry)) {
+          return ipsBundle;
+        }
+      } catch (e) {
+        console.warn("$summary fallback to assembled bundle:", e);
+      }
+
+      // Fallback assembled FHIR bundle
+      const entries = [];
+      if (currentPatientResource) entries.push({ resource: currentPatientResource });
+      currentLiveAllergies.forEach(r => entries.push({ resource: r }));
+      currentLiveConditions.forEach(r => entries.push({ resource: r }));
+      currentLiveMeds.forEach(r => entries.push({ resource: r }));
+      return { resourceType: "Bundle", type: "collection", timestamp: new Date().toISOString(), entry: entries };
+    }
+
+    async function encryptAndHostShl(fhirBundle, label, expUnix) {
+      // Generate 32-byte (256-bit) symmetric AES-GCM key per SMART Health Link spec
+      const rawKey = crypto.getRandomValues(new Uint8Array(32));
+      const keyBase64Url = toBase64Url(rawKey);
+
+      const jwe = await new jose.CompactEncrypt(
+        new TextEncoder().encode(JSON.stringify(fhirBundle))
+      )
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        .encrypt(rawKey);
+
+      const manifestObj = {
+        files: [
+          {
+            contentType: "application/fhir+json",
+            embedded: jwe
+          }
+        ]
+      };
+
+      // Host manifest on public CORS-enabled JSON store so viewer.tcpdev.org can fetch & decrypt it
+      const resp = await fetch("https://jsonblob.com/api/jsonBlob", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        body: JSON.stringify(manifestObj)
+      });
+
+      if (!resp.ok) {
+        throw new Error(`Manifest host returned HTTP ${resp.status}`);
+      }
+
+      let locationUrl = resp.headers.get("Location") || resp.headers.get("X-jsonblob");
+      if (locationUrl && locationUrl.startsWith("/")) {
+        locationUrl = "https://jsonblob.com" + locationUrl;
+      } else if (locationUrl && !locationUrl.startsWith("http")) {
+        locationUrl = "https://jsonblob.com/api/jsonBlob/" + locationUrl;
+      }
+
+      if (!locationUrl) {
+        throw new Error("Could not retrieve hosted manifest URL.");
+      }
+
+      const shlPayload = {
+        url: locationUrl,
+        key: keyBase64Url,
+        exp: expUnix,
+        flag: "U",
+        label: label
+      };
+
+      return `shlink:/${toBase64Url(JSON.stringify(shlPayload))}`;
+    }
+
+    async function generateDualSmartHealthLinks() {
+      const btn = document.getElementById("btn-generate-shl");
+      const statusEl = document.getElementById("shl-gen-status");
       const shlBox = document.getElementById("shl-output");
       const summaryQrContainer = document.getElementById("qrcode-summary");
       const rxQrContainer = document.getElementById("qrcode-rx");
 
-      summaryQrContainer.innerHTML = "";
-      rxQrContainer.innerHTML = "";
+      btn.disabled = true;
+      btn.textContent = "Encrypting & Packaging SMART Health Links...";
+      statusEl.classList.remove("hidden");
+      statusEl.textContent = "Encrypting FHIR R4 IPS & e-Prescription bundles (AES-256-GCM JWE) for SMART Health Link Viewer...";
 
-      const expUnix = Math.floor(Date.now() / 1000) + 86400; // 24 hours
-      const expDateStr = new Date(expUnix * 1000).toLocaleString("en-US", {
-        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
-      });
-      const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
-      const baseAppUrl = window.location.origin + window.location.pathname;
+      try {
+        const expUnix = Math.floor(Date.now() / 1000) + 86400; // 24 hours
+        const expDateStr = new Date(expUnix * 1000).toLocaleString("en-US", {
+          month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+        });
+        const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
 
-      // 1. International Patient Summary (IPS) SHL (Patient/$summary)
-      const summaryKey = toBase64Url(`ips-${currentPatientId}-${Date.now()}`).slice(0, 43);
-      const summaryManifest = {
-        url: `https://launch.smarthealthit.org/v/r4/fhir/Patient/${currentPatientId}/$summary`,
-        key: summaryKey,
-        exp: expUnix,
-        label: `${currentPatientName} — International Patient Summary (IPS - ${directionLabel})`
-      };
-      const summaryShlPayload = `shlink:/${toBase64Url(JSON.stringify(summaryManifest))}`;
-      currentSummaryWebUrl = `${baseAppUrl}?shl_type=ips&patient=${encodeURIComponent(currentPatientId)}&mode=${currentMode}#${summaryShlPayload}`;
+        // Build both FHIR bundles
+        const ipsBundle = isLiveFhir ? await buildLiveFhirBundle("ips") : buildMesaValleyFhirBundle("ips");
+        const rxBundle = isLiveFhir ? await buildLiveFhirBundle("rx") : buildMesaValleyFhirBundle("rx");
 
-      new QRCode(summaryQrContainer, {
-        text: currentSummaryWebUrl,
-        width: 132,
-        height: 132,
-        colorDark: "#0b4f8a",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
-      document.getElementById("link-open-ips").href = currentSummaryWebUrl;
-      document.getElementById("shl-summary-meta").textContent = `Expires ${expDateStr} • HL7 International Patient Summary (IPS)`;
+        const rxCount = !isLiveFhir && window.activeMesaValleyPatient
+          ? (currentMode === "outbound"
+              ? window.activeMesaValleyPatient.outboundMedsList.length
+              : window.activeMesaValleyPatient.returnMedsList.length)
+          : currentLiveMeds.length;
 
-      // 2. e-Prescription SHL (MedicationRequest Pharmacy Bundle)
-      const rxKey = toBase64Url(`rx-${currentPatientId}-${currentMode}-${Date.now()}`).slice(0, 43);
-      const rxCount = !isLiveFhir && window.activeMesaValleyPatient
-        ? (currentMode === "outbound"
-            ? window.activeMesaValleyPatient.outboundMedsList.length
-            : window.activeMesaValleyPatient.returnMedsList.length)
-        : currentLiveMeds.length;
+        // Encrypt & generate real shlink:/ URIs
+        currentSummaryShl = await encryptAndHostShl(
+          ipsBundle,
+          `${currentPatientName} — IPS (${directionLabel})`,
+          expUnix
+        );
+        currentRxShl = await encryptAndHostShl(
+          rxBundle,
+          `${currentPatientName} — e-Prescription (${rxCount} Rx)`,
+          expUnix
+        );
 
-      const rxManifest = {
-        url: `https://launch.smarthealthit.org/v/r4/fhir/MedicationRequest?patient=${currentPatientId}&status=active`,
-        key: rxKey,
-        exp: expUnix,
-        label: `${currentPatientName} — e-Prescription (${directionLabel}, ${rxCount} Rx)`
-      };
-      const rxShlPayload = `shlink:/${toBase64Url(JSON.stringify(rxManifest))}`;
-      currentRxWebUrl = `${baseAppUrl}?shl_type=rx&patient=${encodeURIComponent(currentPatientId)}&mode=${currentMode}#${rxShlPayload}`;
+        const ipsViewerUrl = `https://viewer.tcpdev.org/#${currentSummaryShl}`;
+        const rxViewerUrl = `https://viewer.tcpdev.org/#${currentRxShl}`;
 
-      new QRCode(rxQrContainer, {
-        text: currentRxWebUrl,
-        width: 132,
-        height: 132,
-        colorDark: "#0f766e",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.M
-      });
-      document.getElementById("link-open-rx").href = currentRxWebUrl;
-      document.getElementById("rx-qr-desc").textContent = currentMode === "outbound"
-        ? `Baseline outpatient e-Prescription bundle (${rxCount} active medications) for pharmacy verification.`
-        : `Reconciled discharge e-Prescription bundle (${rxCount} updated medications) for retail pharmacy dispensing.`;
-      document.getElementById("shl-rx-meta").textContent = `Expires ${expDateStr} • FHIR MedicationRequest Bundle`;
+        // Render QR 1: Pure shlink:/ URI (so phone camera opens viewer.tcpdev.org directly!)
+        summaryQrContainer.innerHTML = "";
+        new QRCode(summaryQrContainer, {
+          text: currentSummaryShl,
+          width: 140,
+          height: 140,
+          colorDark: "#0b4f8a",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.L
+        });
+        document.getElementById("link-open-ips").href = ipsViewerUrl;
+        document.getElementById("shl-ips-string").textContent = currentSummaryShl;
+        document.getElementById("shl-summary-meta").textContent = `Expires ${expDateStr} • Scan QR or click link to open in viewer.tcpdev.org`;
 
-      shlBox.classList.remove("hidden");
-    }
+        // Render QR 2: Pure shlink:/ URI for e-Prescription
+        rxQrContainer.innerHTML = "";
+        new QRCode(rxQrContainer, {
+          text: currentRxShl,
+          width: 140,
+          height: 140,
+          colorDark: "#0f766e",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.L
+        });
+        document.getElementById("link-open-rx").href = rxViewerUrl;
+        document.getElementById("shl-rx-string").textContent = currentRxShl;
+        document.getElementById("rx-qr-desc").textContent = currentMode === "outbound"
+          ? `Baseline outpatient e-Prescription bundle (${rxCount} active medications) for pharmacy verification.`
+          : `Reconciled discharge e-Prescription bundle (${rxCount} updated medications) for retail pharmacy dispensing.`;
+        document.getElementById("shl-rx-meta").textContent = `Expires ${expDateStr} • Scan QR or click link to open in viewer.tcpdev.org`;
 
-    // Clickable Web Link Viewer Modal
-    function openShlViewerModal(type) {
-      const modal = document.getElementById("shl-viewer-modal");
-      const titleEl = document.getElementById("modal-title");
-      const bodyEl = document.getElementById("modal-body-content");
-      const jsonEl = document.getElementById("modal-fhir-json");
-      const mvPat = window.activeMesaValleyPatient;
-
-      const activeMeds = !isLiveFhir && mvPat
-        ? (currentMode === "outbound" ? mvPat.outboundMedsList : mvPat.returnMedsList)
-        : currentLiveMeds;
-      const activeAllergies = !isLiveFhir && mvPat ? [mvPat.allergies] : currentLiveAllergies;
-      const activeProblems = !isLiveFhir && mvPat ? mvPat.problems : currentLiveConditions;
-
-      if (type === "ips") {
-        titleEl.textContent = `International Patient Summary (IPS) — ${currentPatientName}`;
-        bodyEl.innerHTML = `
-          <p><strong>FHIR Standard:</strong> HL7 International Patient Summary (IPS) Composition Bundle (<code>Patient/$summary</code>)</p>
-          <p><strong>Handoff Direction:</strong> ${currentMode === "outbound" ? "Outbound Referral / Transfer" : "Discharge / Return Handoff"}</p>
-          <p><strong>Allergies:</strong> ${activeAllergies.join("; ") || "None recorded"}</p>
-          <p><strong>Active Problems:</strong> ${activeProblems.join("; ") || "None recorded"}</p>
-          <p><strong>Medications Summary:</strong> ${activeMeds.join("; ") || "None recorded"}</p>
-        `;
-        jsonEl.textContent = JSON.stringify({
-          resourceType: "Bundle",
-          type: "document",
-          meta: { profile: ["http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips"] },
-          timestamp: new Date().toISOString(),
-          subject: { reference: `Patient/${currentPatientId}`, display: currentPatientName },
-          sections: {
-            allergies: activeAllergies,
-            problems: activeProblems,
-            medications: activeMeds
-          }
-        }, null, 2);
-      } else {
-        titleEl.textContent = `e-Prescription Pharmacy Bundle — ${currentPatientName}`;
-        bodyEl.innerHTML = `
-          <p><strong>FHIR Standard:</strong> HL7 FHIR R4 <code>MedicationRequest</code> Dispensing Bundle</p>
-          <p><strong>Prescribing Context:</strong> ${sessionStorage.getItem("selectedFacility") || "Connected Facility"}</p>
-          <p><strong>Prescriptions Ready for Pharmacy Dispensing:</strong></p>
-          <ul>${activeMeds.map(m => `<li>${m}</li>`).join("") || "<li>No active prescriptions</li>"}</ul>
-        `;
-        jsonEl.textContent = JSON.stringify({
-          resourceType: "Bundle",
-          type: "collection",
-          timestamp: new Date().toISOString(),
-          patient: { reference: `Patient/${currentPatientId}`, display: currentPatientName },
-          entry: activeMeds.map((med, i) => ({
-            resource: {
-              resourceType: "MedicationRequest",
-              id: `rx-${i + 1}`,
-              status: "active",
-              intent: "order",
-              medicationCodeableConcept: { text: med }
-            }
-          }))
-        }, null, 2);
+        statusEl.classList.add("hidden");
+        shlBox.classList.remove("hidden");
+      } catch (err) {
+        console.error("SHL generation error:", err);
+        statusEl.textContent = `⚠️ Error generating encrypted SMART Health Link: ${err.message}. Please try again.`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate IPS & e-Prescription QR + Viewer Links";
       }
-
-      modal.classList.remove("hidden");
     }
-
-    document.getElementById("link-open-ips").addEventListener("click", (e) => {
-      e.preventDefault();
-      openShlViewerModal("ips");
-    });
-
-    document.getElementById("link-open-rx").addEventListener("click", (e) => {
-      e.preventDefault();
-      openShlViewerModal("rx");
-    });
-
-    document.getElementById("btn-close-modal").addEventListener("click", () => {
-      document.getElementById("shl-viewer-modal").classList.add("hidden");
-    });
 
     // Event Listeners
     document.getElementById("btn-signin").addEventListener("click", () => {
@@ -1512,7 +1672,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Dual IPS/Rx QR + Web Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Encrypted shlink:/ QR + Viewer Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }
@@ -1527,20 +1687,20 @@
     document.getElementById("btn-generate-shl").addEventListener("click", generateDualSmartHealthLinks);
 
     document.getElementById("btn-copy-summary-shl").addEventListener("click", () => {
-      if (!currentSummaryWebUrl) return;
-      navigator.clipboard.writeText(currentSummaryWebUrl).then(() => {
+      if (!currentSummaryShl) return;
+      navigator.clipboard.writeText(currentSummaryShl).then(() => {
         const btn = document.getElementById("btn-copy-summary-shl");
         btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy IPS Web & SHL Link"; }, 2000);
+        setTimeout(() => { btn.textContent = "Copy IPS shlink:/"; }, 2000);
       });
     });
 
     document.getElementById("btn-copy-rx-shl").addEventListener("click", () => {
-      if (!currentRxWebUrl) return;
-      navigator.clipboard.writeText(currentRxWebUrl).then(() => {
+      if (!currentRxShl) return;
+      navigator.clipboard.writeText(currentRxShl).then(() => {
         const btn = document.getElementById("btn-copy-rx-shl");
         btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy e-Prescription Web & SHL Link"; }, 2000);
+        setTimeout(() => { btn.textContent = "Copy e-Prescription shlink:/"; }, 2000);
       });
     });
 

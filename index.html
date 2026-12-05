@@ -7,7 +7,7 @@
   <!-- Official SMART on FHIR JavaScript Client -->
   <script src="https://cdn.jsdelivr.net/npm/fhirclient/build/fhir-client.js"></script>
   <!-- QR Code Generator for SMART Health Link -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       --primary: #0b4f8a;
@@ -784,7 +784,7 @@
       <div class="card">
         <h2>SMART Health Link (SHL) — International Patient Summary &amp; e-Prescription</h2>
         <p class="desc">
-          Generate two separate encrypted HL7 SMART Health Links (<code>shlink:/...</code>) with scannable QR codes and direct links to the official SMART Health Link Viewer (<code>viewer.tcpdev.org</code>): one for the full <strong>International Patient Summary (IPS)</strong> and one for <strong>e-Prescriptions</strong>.
+          Creates encrypted HL7 SMART Health Links hosted on the public SHL demo server (<code>api.vaxx.link</code>) with scannable QR codes and direct links to the official SMART Health Link Viewer (<code>viewer.tcpdev.org/shlink.html</code>): one for the full <strong>International Patient Summary (IPS)</strong> and one for <strong>e-Prescriptions</strong>.
         </p>
         <div class="btn-row">
           <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; e-Prescription QR + Viewer Links</button>
@@ -804,7 +804,7 @@
             <div class="shl-body">
               <div id="qrcode-summary" class="qr-frame"></div>
               <div class="shl-info">
-                <p>Encrypted HL7 IPS FHIR Bundle (<code>Patient/$summary</code>) with demographics, problems, allergies, immunizations, labs &amp; medications.</p>
+                <p>Encrypted HL7 IPS FHIR Bundle with demographics, problems, allergies, immunizations, labs &amp; medications.</p>
                 <div class="web-link-box">
                   <strong>Direct Viewer Link:</strong><br />
                   <a id="link-open-ips" href="#" target="_blank" rel="noopener noreferrer">Open IPS in SMART Health Link Viewer ↗</a>
@@ -845,9 +845,7 @@
     </section>
   </div>
 
-  <script type="module">
-    import * as jose from "https://cdn.jsdelivr.net/npm/jose@5.9.6/+esm";
-
+  <script>
     const launchView = document.getElementById("launch-view");
     const mesaValleyPortal = document.getElementById("mesa-valley-portal");
     const summaryView = document.getElementById("summary-view");
@@ -872,6 +870,8 @@
     let currentLiveAllergies = [];
     let currentLiveConditions = [];
     let currentLiveMeds = [];
+    let currentLiveImmunizations = [];
+    let currentLiveObservations = [];
     let selectedMesaValleyPatientKey = null;
     let selectedMesaValleyDoctorName = "";
 
@@ -1274,11 +1274,13 @@
           medLabels.length ? medLabels.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
         renderList("meds-list", medLabels.length ? medLabels : ["No active medication requests found in sandbox."]);
 
-        const obsRes = await client.request(`Observation?patient=${client.patient.id}&category=vital-signs,laboratory&_sort=-date&_count=50`);
-        const entries = obsRes.entry || [];
+        const immRes = await client.request(`Immunization?patient=${client.patient.id}`);
+        currentLiveImmunizations = (immRes.entry || []).map(e => e.resource);
 
-        for (const e of entries) {
-          const r = e.resource;
+        const obsRes = await client.request(`Observation?patient=${client.patient.id}&_sort=-date&_count=50`);
+        currentLiveObservations = (obsRes.entry || []).map(e => e.resource);
+
+        for (const r of currentLiveObservations) {
           const codes = (r.code?.coding || []).map(c => c.code);
           const dateLabel = `Recorded: ${formatDate(r.effectiveDateTime)}`;
 
@@ -1316,258 +1318,218 @@
     }
 
     // ==========================================
-    // REAL SHL ENCRYPTION & VIEWER.TCPDEV.ORG BUILDER
+    // ORIGINAL HL7 SHL SPEC (api.vaxx.link + viewer.tcpdev.org/shlink.html)
     // ==========================================
-    function toBase64Url(bytesOrStr) {
+    function base64url(value) {
+      const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       let binary = "";
-      if (typeof bytesOrStr === "string") {
-        const bytes = new TextEncoder().encode(bytesOrStr);
-        for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-      } else {
-        for (let i = 0; i < bytesOrStr.length; i++) binary += String.fromCharCode(bytesOrStr[i]);
-      }
-      return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     }
 
-    function buildMesaValleyFhirBundle(type) {
-      const mvPat = window.activeMesaValleyPatient;
-      const nowIso = new Date().toISOString();
-      const patRef = `Patient/${mvPat.id}`;
-      const entries = [{ fullUrl: `urn:uuid:${mvPat.id}`, resource: currentPatientResource }];
+    function wrapEntry(resource) {
+      if (!resource.id) resource.id = crypto.randomUUID();
+      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
+    }
 
-      const activeMeds = currentMode === "outbound" ? mvPat.outboundMedsList : mvPat.returnMedsList;
-      const medRefs = [];
-
-      activeMeds.forEach((medText, i) => {
-        const medId = `med-${mvPat.id}-${i + 1}`;
-        medRefs.push({ reference: `MedicationRequest/${medId}` });
-        entries.push({
-          fullUrl: `urn:uuid:${medId}`,
-          resource: {
-            resourceType: "MedicationRequest",
-            id: medId,
-            status: "active",
-            intent: "order",
-            authoredOn: nowIso,
-            subject: { reference: patRef, display: mvPat.name },
-            medicationCodeableConcept: { text: medText }
-          }
-        });
-      });
-
-      if (type === "rx") {
-        return {
-          resourceType: "Bundle",
-          type: "collection",
-          timestamp: nowIso,
-          entry: entries
-        };
+    function makeSection(title, code, entries) {
+      const sec = {
+        title: title,
+        code: { coding: [{ system: "http://loinc.org", code: code, display: title }] }
+      };
+      if (entries.length) {
+        sec.entry = entries.map(item => ({ reference: item.fullUrl }));
+      } else {
+        sec.emptyReason = { text: "No information available" };
       }
+      return sec;
+    }
 
-      const allergyId = `allergy-${mvPat.id}`;
-      entries.push({
-        fullUrl: `urn:uuid:${allergyId}`,
-        resource: {
+    function buildIpsOrRxBundle(type) {
+      const nowIso = new Date().toISOString();
+
+      if (!isLiveFhir && window.activeMesaValleyPatient) {
+        const mvPat = window.activeMesaValleyPatient;
+        const patientEntry = wrapEntry({ ...currentPatientResource });
+        const activeMeds = currentMode === "outbound" ? mvPat.outboundMedsList : mvPat.returnMedsList;
+
+        const medEntries = activeMeds.map((medText, i) => wrapEntry({
+          resourceType: "MedicationRequest",
+          id: `med-${mvPat.id}-${i + 1}`,
+          status: "active",
+          intent: "order",
+          authoredOn: nowIso,
+          subject: { reference: patientEntry.fullUrl, display: mvPat.name },
+          medicationCodeableConcept: { text: medText }
+        }));
+
+        if (type === "rx") {
+          return {
+            resourceType: "Bundle",
+            type: "collection",
+            timestamp: nowIso,
+            entry: [patientEntry, ...medEntries]
+          };
+        }
+
+        const allergyEntries = [wrapEntry({
           resourceType: "AllergyIntolerance",
-          id: allergyId,
+          id: `allergy-${mvPat.id}`,
           clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", code: "active" }] },
           code: { text: mvPat.allergies },
-          patient: { reference: patRef }
-        }
-      });
+          patient: { reference: patientEntry.fullUrl }
+        })];
 
-      const condRefs = [];
-      mvPat.problems.forEach((probText, i) => {
-        const condId = `cond-${mvPat.id}-${i + 1}`;
-        condRefs.push({ reference: `Condition/${condId}` });
-        entries.push({
-          fullUrl: `urn:uuid:${condId}`,
-          resource: {
-            resourceType: "Condition",
-            id: condId,
-            clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/condition-clinical", code: "active" }] },
-            code: { text: probText },
-            subject: { reference: patRef }
-          }
-        });
-      });
+        const problemEntries = mvPat.problems.map((probText, i) => wrapEntry({
+          resourceType: "Condition",
+          id: `cond-${mvPat.id}-${i + 1}`,
+          clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/condition-clinical", code: "active" }] },
+          code: { text: probText },
+          subject: { reference: patientEntry.fullUrl }
+        }));
 
-      const obsRefs = [];
-      [mvPat.vitals.height, mvPat.vitals.hdl, mvPat.vitals.ldl].forEach((v, i) => {
-        const obsId = `obs-${mvPat.id}-${i + 1}`;
-        obsRefs.push({ reference: `Observation/${obsId}` });
-        entries.push({
-          fullUrl: `urn:uuid:${obsId}`,
-          resource: {
-            resourceType: "Observation",
-            id: obsId,
-            status: "final",
-            code: { coding: [{ system: "http://loinc.org", code: v.code, display: v.display }], text: v.display },
-            subject: { reference: patRef },
-            effectiveDateTime: v.dateIso,
-            valueQuantity: { value: v.num, unit: v.unit }
-          }
-        });
-      });
-
-      const bpId = `obs-bp-${mvPat.id}`;
-      obsRefs.push({ reference: `Observation/${bpId}` });
-      entries.push({
-        fullUrl: `urn:uuid:${bpId}`,
-        resource: {
+        const resultEntries = [mvPat.vitals.height, mvPat.vitals.hdl, mvPat.vitals.ldl].map((v, i) => wrapEntry({
           resourceType: "Observation",
-          id: bpId,
+          id: `obs-${mvPat.id}-${i + 1}`,
+          status: "final",
+          code: { coding: [{ system: "http://loinc.org", code: v.code, display: v.display }], text: v.display },
+          subject: { reference: patientEntry.fullUrl },
+          effectiveDateTime: v.dateIso,
+          valueQuantity: { value: v.num, unit: v.unit }
+        }));
+
+        resultEntries.push(wrapEntry({
+          resourceType: "Observation",
+          id: `obs-bp-${mvPat.id}`,
           status: "final",
           code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
-          subject: { reference: patRef },
+          subject: { reference: patientEntry.fullUrl },
           effectiveDateTime: mvPat.vitals.bp.dateIso,
           component: [
             { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }] }, valueQuantity: { value: mvPat.vitals.bp.sys, unit: "mmHg" } },
             { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }] }, valueQuantity: { value: mvPat.vitals.bp.dia, unit: "mmHg" } }
           ]
-        }
-      });
+        }));
 
-      const deviceId = "device-cross-ehr-app";
-      entries.push({
-        fullUrl: `urn:uuid:${deviceId}`,
-        resource: {
-          resourceType: "Device",
-          id: deviceId,
-          deviceName: [{ name: "Cross-EHR Care Transition Summary App", type: "user-friendly-name" }]
-        }
-      });
+        const composition = {
+          resourceType: "Composition",
+          status: "final",
+          type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
+          subject: { reference: patientEntry.fullUrl },
+          date: nowIso,
+          title: "International Patient Summary",
+          author: [{ display: "Cross-EHR Care Transition Summary App" }],
+          section: [
+            makeSection("Problems", "11450-4", problemEntries),
+            makeSection("Allergies and intolerances", "48765-2", allergyEntries),
+            makeSection("Medications", "10160-0", medEntries),
+            makeSection("Immunizations", "11369-6", []),
+            makeSection("Results", "30954-2", resultEntries)
+          ]
+        };
 
-      const composition = {
-        resourceType: "Composition",
-        id: `ips-comp-${mvPat.id}`,
-        status: "final",
-        type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
-        subject: { reference: patRef, display: mvPat.name },
-        date: nowIso,
-        author: [{ reference: `Device/${deviceId}`, display: "Cross-EHR Care Transition Summary App" }],
-        title: "International Patient Summary",
-        section: [
-          { title: "Allergies and Intolerances", code: { coding: [{ system: "http://loinc.org", code: "48765-2" }] }, entry: [{ reference: `AllergyIntolerance/${allergyId}` }] },
-          { title: "Active Problems", code: { coding: [{ system: "http://loinc.org", code: "11450-4" }] }, entry: condRefs },
-          { title: "Medication Summary", code: { coding: [{ system: "http://loinc.org", code: "10160-0" }] }, entry: medRefs },
-          { title: "Vital Signs & Laboratory Results", code: { coding: [{ system: "http://loinc.org", code: "8716-3" }] }, entry: obsRefs }
-        ]
-      };
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: nowIso,
-        entry: [{ fullUrl: `urn:uuid:ips-comp-${mvPat.id}`, resource: composition }, ...entries]
-      };
-    }
-
-    async function buildLiveFhirBundle(type) {
-      if (type === "rx") {
-        const nowIso = new Date().toISOString();
-        const entries = [];
-        if (currentPatientResource) {
-          entries.push({ fullUrl: `Patient/${currentPatientId}`, resource: currentPatientResource });
-        }
-        currentLiveMeds.forEach(med => {
-          entries.push({ fullUrl: `MedicationRequest/${med.id || Math.random().toString(36).slice(2)}`, resource: med });
-        });
+        const entries = [wrapEntry(composition), patientEntry, ...problemEntries, ...allergyEntries, ...medEntries, ...resultEntries];
         return {
           resourceType: "Bundle",
-          type: "collection",
+          type: "document",
           timestamp: nowIso,
           entry: entries
         };
       }
 
-      try {
-        const ipsBundle = await currentFhirClient.request(`Patient/${currentPatientId}/$summary`);
-        if (ipsBundle && ipsBundle.resourceType === "Bundle" && Array.isArray(ipsBundle.entry)) {
-          return ipsBundle;
-        }
-      } catch (e) {
-        console.warn("$summary fallback to assembled bundle:", e);
+      // Live Sandbox Patient Bundle (matching original HL7 ipsBundle structure)
+      const patientEntry = wrapEntry({ ...currentPatientResource });
+      const medEntries = currentLiveMeds.map(m => wrapEntry({ ...m }));
+
+      if (type === "rx") {
+        return {
+          resourceType: "Bundle",
+          type: "collection",
+          timestamp: nowIso,
+          entry: [patientEntry, ...medEntries]
+        };
       }
 
-      const entries = [];
-      if (currentPatientResource) entries.push({ resource: currentPatientResource });
-      currentLiveAllergies.forEach(r => entries.push({ resource: r }));
-      currentLiveConditions.forEach(r => entries.push({ resource: r }));
-      currentLiveMeds.forEach(r => entries.push({ resource: r }));
-      return { resourceType: "Bundle", type: "collection", timestamp: new Date().toISOString(), entry: entries };
-    }
+      const problemEntries = currentLiveConditions.map(c => wrapEntry({ ...c }));
+      const allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
+      const immunizationEntries = currentLiveImmunizations.map(im => wrapEntry({ ...im }));
+      const resultEntries = currentLiveObservations.map(o => wrapEntry({ ...o }));
 
-    async function publishManifestCorsSafe(manifestObj) {
-      const payloadStr = JSON.stringify(manifestObj);
-      const uniqueBucket = `shl_crossehr_${crypto.randomUUID().replace(/-/g, "")}`;
-
-      try {
-        const kvUrl = `https://kvdb.io/A2x9kLmPqR7vTzNwBcDfGh/${uniqueBucket}`;
-        const res1 = await fetch(kvUrl, {
-          method: "POST",
-          body: payloadStr
-        });
-        if (res1.ok) {
-          return kvUrl;
-        }
-      } catch (e) {
-        console.warn("Primary manifest host fallback:", e);
-      }
-
-      const binaryResource = {
-        resourceType: "Binary",
-        contentType: "application/json",
-        data: btoa(unescape(encodeURIComponent(payloadStr)))
-      };
-      const hapiRes = await fetch("https://hapi.fhir.org/baseR4/Binary", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/fhir+json",
-          "Accept": "application/fhir+json"
-        },
-        body: JSON.stringify(binaryResource)
-      });
-      if (!hapiRes.ok) {
-        throw new Error(`FHIR Binary manifest host returned HTTP ${hapiRes.status}`);
-      }
-      const createdBinary = await hapiRes.json();
-      if (!createdBinary.id) {
-        throw new Error("FHIR Binary host did not return a resource ID.");
-      }
-      return `https://hapi.fhir.org/baseR4/Binary/${createdBinary.id}?_format=json`;
-    }
-
-    async function encryptAndHostShl(fhirBundle, label, expUnix) {
-      const rawKey = crypto.getRandomValues(new Uint8Array(32));
-      const keyBase64Url = toBase64Url(rawKey);
-
-      const jwe = await new jose.CompactEncrypt(
-        new TextEncoder().encode(JSON.stringify(fhirBundle))
-      )
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(rawKey);
-
-      const manifestObj = {
-        files: [
-          {
-            contentType: "application/fhir+json",
-            embedded: jwe
-          }
+      const composition = {
+        resourceType: "Composition",
+        status: "final",
+        type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
+        subject: { reference: patientEntry.fullUrl },
+        date: nowIso,
+        title: "International Patient Summary",
+        author: [{ display: "Cross-EHR Care Transition Summary App" }],
+        section: [
+          makeSection("Problems", "11450-4", problemEntries),
+          makeSection("Allergies and intolerances", "48765-2", allergyEntries),
+          makeSection("Medications", "10160-0", medEntries),
+          makeSection("Immunizations", "11369-6", immunizationEntries),
+          makeSection("Results", "30954-2", resultEntries)
         ]
       };
 
-      const manifestUrl = await publishManifestCorsSafe(manifestObj);
+      const entries = [
+        wrapEntry(composition),
+        patientEntry,
+        ...problemEntries,
+        ...allergyEntries,
+        ...medEntries,
+        ...immunizationEntries,
+        ...resultEntries
+      ];
 
-      const shlPayload = {
-        url: manifestUrl,
-        key: keyBase64Url,
-        exp: expUnix,
-        flag: "U",
+      return {
+        resourceType: "Bundle",
+        type: "document",
+        timestamp: nowIso,
+        entry: entries
+      };
+    }
+
+    async function hostOnVaxxLink(bundle, label) {
+      const jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
+      const keyBytes = crypto.getRandomValues(new Uint8Array(32));
+      const key = base64url(keyBytes);
+
+      const token = await new jose.CompactEncrypt(
+        new TextEncoder().encode(JSON.stringify(bundle))
+      )
+        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
+        .encrypt(keyBytes);
+
+      const created = await fetch("https://api.vaxx.link/api/shl", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}"
+      });
+      if (!created.ok) {
+        throw new Error(`Could not create SMART Health Link (${created.status}).`);
+      }
+      const shl = await created.json();
+
+      const uploaded = await fetch(`https://api.vaxx.link/api/shl/${encodeURIComponent(shl.id)}/file`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/fhir+json",
+          authorization: `Bearer ${shl.managementToken}`
+        },
+        body: token
+      });
+      if (!uploaded.ok) {
+        throw new Error(`Could not host encrypted summary (${uploaded.status}).`);
+      }
+
+      const payload = {
+        url: `https://api.vaxx.link/api/shl/${shl.id}`,
+        key: key,
         label: label
       };
-
-      return `shlink:/${toBase64Url(JSON.stringify(shlPayload))}`;
+      const shlink = "shlink:/" + base64url(JSON.stringify(payload));
+      return `https://viewer.tcpdev.org/shlink.html#${shlink}`;
     }
 
     async function generateDualSmartHealthLinks() {
@@ -1578,61 +1540,47 @@
       const rxQrContainer = document.getElementById("qrcode-rx");
 
       btn.disabled = true;
-      btn.textContent = "Encrypting & Packaging SMART Health Links...";
+      btn.textContent = "Encrypting & Hosting on SHL Server...";
       statusEl.classList.remove("hidden");
-      statusEl.textContent = "Encrypting FHIR R4 IPS & e-Prescription bundles (AES-256-GCM JWE) for SMART Health Link Viewer...";
+      statusEl.textContent = "Encrypting summaries and hosting on api.vaxx.link...";
 
       try {
-        const expUnix = Math.floor(Date.now() / 1000) + 86400;
-        const expDateStr = new Date(expUnix * 1000).toLocaleString("en-US", {
-          month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
-        });
         const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
-
-        const ipsBundle = isLiveFhir ? await buildLiveFhirBundle("ips") : buildMesaValleyFhirBundle("ips");
-        const rxBundle = isLiveFhir ? await buildLiveFhirBundle("rx") : buildMesaValleyFhirBundle("rx");
-
         const rxCount = !isLiveFhir && window.activeMesaValleyPatient
           ? (currentMode === "outbound"
               ? window.activeMesaValleyPatient.outboundMedsList.length
               : window.activeMesaValleyPatient.returnMedsList.length)
           : currentLiveMeds.length;
 
-        const ipsShl = await encryptAndHostShl(
+        const ipsBundle = buildIpsOrRxBundle("ips");
+        const rxBundle = buildIpsOrRxBundle("rx");
+
+        currentSummaryViewerUrl = await hostOnVaxxLink(
           ipsBundle,
-          `${currentPatientName} — IPS (${directionLabel})`,
-          expUnix
+          `International Patient Summary — ${currentPatientName} (${directionLabel})`
         );
-        const rxShl = await encryptAndHostShl(
+
+        currentRxViewerUrl = await hostOnVaxxLink(
           rxBundle,
-          `${currentPatientName} — e-Prescription (${rxCount} Rx)`,
-          expUnix
+          `e-Prescription (${rxCount} Rx) — ${currentPatientName}`
         );
 
-        currentSummaryViewerUrl = `https://viewer.tcpdev.org/#${ipsShl}`;
-        currentRxViewerUrl = `https://viewer.tcpdev.org/#${rxShl}`;
-
-        // Encode the full https://viewer.tcpdev.org/#shlink:/... URL in the QR code so Samsung/Android Camera opens Chrome directly
         summaryQrContainer.innerHTML = "";
         new QRCode(summaryQrContainer, {
           text: currentSummaryViewerUrl,
-          width: 148,
-          height: 148,
-          colorDark: "#0b4f8a",
-          colorLight: "#ffffff",
+          width: 160,
+          height: 160,
           correctLevel: QRCode.CorrectLevel.L
         });
         document.getElementById("link-open-ips").href = currentSummaryViewerUrl;
         document.getElementById("shl-ips-string").textContent = currentSummaryViewerUrl;
-        document.getElementById("shl-summary-meta").textContent = `Expires ${expDateStr} • Scan QR with phone camera or click link above`;
+        document.getElementById("shl-summary-meta").textContent = "Hosted on api.vaxx.link • Scan QR with phone camera or click link above";
 
         rxQrContainer.innerHTML = "";
         new QRCode(rxQrContainer, {
           text: currentRxViewerUrl,
-          width: 148,
-          height: 148,
-          colorDark: "#0f766e",
-          colorLight: "#ffffff",
+          width: 160,
+          height: 160,
           correctLevel: QRCode.CorrectLevel.L
         });
         document.getElementById("link-open-rx").href = currentRxViewerUrl;
@@ -1640,13 +1588,13 @@
         document.getElementById("rx-qr-desc").textContent = currentMode === "outbound"
           ? `Baseline outpatient e-Prescription bundle (${rxCount} active medications) for pharmacy verification.`
           : `Reconciled discharge e-Prescription bundle (${rxCount} updated medications) for retail pharmacy dispensing.`;
-        document.getElementById("shl-rx-meta").textContent = `Expires ${expDateStr} • Scan QR with phone camera or click link above`;
+        document.getElementById("shl-rx-meta").textContent = "Hosted on api.vaxx.link • Scan QR with phone camera or click link above";
 
         statusEl.classList.add("hidden");
         shlBox.classList.remove("hidden");
       } catch (err) {
         console.error("SHL generation error:", err);
-        statusEl.textContent = `⚠️ Error generating encrypted SMART Health Link: ${err.message}. Please try again.`;
+        statusEl.textContent = `⚠️ ${err.message || String(err)}`;
       } finally {
         btn.disabled = false;
         btn.textContent = "Generate IPS & e-Prescription QR + Viewer Links";
@@ -1682,7 +1630,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Encrypted SMART Health Link Viewer QR Codes Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & api.vaxx.link SMART Health Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }

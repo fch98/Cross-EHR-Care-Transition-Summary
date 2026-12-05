@@ -12,6 +12,8 @@
     :root {
       --primary: #0b4f8a;
       --primary-dark: #083963;
+      --rx-teal: #0f766e;
+      --rx-teal-dark: #115e59;
       --bg: #f4f7fa;
       --card-bg: #ffffff;
       --border: #d9e2ec;
@@ -42,7 +44,7 @@
     }
 
     .container {
-      max-width: 920px;
+      max-width: 960px;
       margin: 0 auto;
     }
 
@@ -138,7 +140,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
     }
 
     .btn-primary {
@@ -184,6 +186,21 @@
 
     .btn-secondary:hover {
       background-color: #f0f4f8;
+    }
+
+    .btn-rx {
+      background-color: #ffffff;
+      color: var(--rx-teal);
+      border: 1px solid var(--rx-teal);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-rx:hover {
+      background-color: #f0fdfa;
     }
 
     .btn-danger-outline {
@@ -439,42 +456,163 @@
       margin-top: 6px;
     }
 
-    /* SHL Box */
-    .shl-box {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      align-items: center;
-      margin-top: 16px;
-      padding: 16px;
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+    /* Dual SHL QR Grid */
+    .dual-shl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 16px;
+      margin-top: 18px;
     }
 
-    #qrcode {
-      padding: 10px;
-      background: #fff;
+    .shl-card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--primary);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .shl-card.rx-card {
+      border-top-color: var(--rx-teal);
+      background: #f4fbfa;
+    }
+
+    .shl-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .shl-card-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--primary);
+    }
+
+    .shl-card.rx-card .shl-card-title {
+      color: var(--rx-teal);
+    }
+
+    .shl-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .shl-card.rx-card .shl-tag {
+      background: #ccfbf1;
+      color: #115e59;
+    }
+
+    .shl-body {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .qr-frame {
+      padding: 8px;
+      background: #ffffff;
       border: 1px solid var(--border);
       border-radius: 6px;
       flex-shrink: 0;
     }
 
-    .shl-details {
+    .shl-info {
       flex: 1;
-      min-width: 240px;
-      font-size: 0.88rem;
+      min-width: 0;
+      font-size: 0.84rem;
     }
 
-    .shl-url {
-      word-break: break-all;
+    .shl-info p {
+      margin: 0 0 8px;
+      color: var(--muted);
+    }
+
+    .web-link-box {
+      display: block;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      padding: 8px;
+      padding: 7px 9px;
       border-radius: 4px;
+      font-size: 0.8rem;
+      margin-bottom: 8px;
+      word-break: break-all;
+    }
+
+    .web-link-box a {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .shl-card.rx-card .web-link-box a {
+      color: var(--rx-teal);
+    }
+
+    .shl-meta {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    /* Viewer Modal for Clickable Web Links */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-panel {
+      background: #ffffff;
+      border-radius: 8px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.1rem;
+      color: var(--primary);
+    }
+
+    .fhir-json-preview {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 6px;
       font-family: monospace;
       font-size: 0.78rem;
-      margin: 8px 0;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin-top: 12px;
     }
 
     .hidden {
@@ -502,18 +640,18 @@
     <section id="launch-view" class="card">
       <h2>Select Your Health System or FHIR Sandbox</h2>
       <p class="desc">
-        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below (listed alphabetically), then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate a scannable SMART Health Link.
+        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below (listed alphabetically), then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate scannable SMART Health Link QR codes and shareable web links.
       </p>
 
       <label for="facility-select">Participating Health System / Endpoint (A–Z)</label>
       <select id="facility-select">
-        <option value="mesa_valley_custom" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)">
+        <option value="mesa_valley_custom" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
         </option>
         <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
           Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Regional SMART on FHIR R4 Sandbox" selected>
+        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Regional SMART on FHIR R4 Sandbox">
           Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
         </option>
         <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
@@ -521,7 +659,7 @@
         </option>
       </select>
       <div class="helper-note">
-        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4, SMART App Launch &amp; 5-Minute HIPAA Session Protection
+        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4, International Patient Summary (IPS) &amp; 5-Minute HIPAA Session Protection
       </div>
 
       <div class="btn-row">
@@ -592,7 +730,7 @@
       <div class="card direction-bar">
         <div>
           <strong>Handoff Direction:</strong>
-          <div id="active-facility-label" class="badge-context">Connected: Regional SMART on FHIR R4 Sandbox</div>
+          <div id="active-facility-label" class="badge-context">Connected: Mesa Valley Rural Health Clinic</div>
         </div>
         <div class="toggle-group">
           <button id="btn-outbound" class="toggle-btn active" type="button">1. Outbound Referral / Transfer</button>
@@ -602,7 +740,7 @@
 
       <div id="transfer-banner" class="banner">
         <strong>OUTBOUND TRANSFER (Referring Facility → Receiving Care Center):</strong>
-        Packaging baseline FHIR patient summary, active conditions, allergies, and current medications into an interoperable transfer packet.
+        Packaging International Patient Summary (IPS) FHIR bundle, active conditions, allergies, and current medications into an interoperable transfer packet.
       </div>
 
       <div class="card">
@@ -664,29 +802,75 @@
       </div>
 
       <div class="card">
-        <h2>SMART Health Link (SHL) — Scannable Cross-EHR Handoff QR</h2>
+        <h2>SMART Health Link (SHL) — International Patient Summary &amp; e-Prescription</h2>
         <p class="desc">
-          Generate a scannable HL7 SMART Health Link QR code so the receiving emergency department or outpatient follow-up clinic can import this verified FHIR summary bundle without requiring direct EHR credentials.
+          Generate two separate HL7 SMART Health Link packages—each with a scannable QR code and a clickable, shareable web link: one for the <strong>International Patient Summary (IPS)</strong> and one for <strong>e-Prescriptions</strong>.
         </p>
         <div class="btn-row">
-          <button id="btn-generate-shl" class="btn-primary" type="button">Generate SMART Health Link QR</button>
+          <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; e-Prescription QR + Web Links</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
           <button id="btn-test-timeout" class="link-btn" type="button">Test 10s HIPAA Timeout Demo</button>
         </div>
 
-        <div id="shl-output" class="shl-box hidden">
-          <div id="qrcode"></div>
-          <div class="shl-details">
-            <strong>HL7 SMART Health Link Payload (24-Hour Encrypted IPS Bundle):</strong>
-            <div id="shl-uri" class="shl-url"></div>
-            <div class="btn-row" style="margin-top: 8px;">
-              <button id="btn-copy-shl" class="btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Copy SMART Health Link</button>
-              <span id="shl-meta" style="color: var(--muted); font-size: 0.8rem;"></span>
+        <div id="shl-output" class="dual-shl-grid hidden">
+          <!-- QR + WEB LINK 1: INTERNATIONAL PATIENT SUMMARY (IPS) -->
+          <div class="shl-card">
+            <div class="shl-card-header">
+              <span class="shl-card-title">1. International Patient Summary (IPS)</span>
+              <span class="shl-tag">Provider / EHR</span>
+            </div>
+            <div class="shl-body">
+              <div id="qrcode-summary" class="qr-frame"></div>
+              <div class="shl-info">
+                <p>HL7 IPS FHIR Bundle (<code>Patient/$summary</code>) with allergies, problems, vitals &amp; reconciled medications.</p>
+                <div class="web-link-box">
+                  <strong>Shareable Web Link:</strong><br />
+                  <a id="link-open-ips" href="#ips-viewer">Open International Patient Summary (IPS) Viewer ↗</a>
+                </div>
+                <div class="btn-row">
+                  <button id="btn-copy-summary-shl" class="btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Copy IPS Web &amp; SHL Link</button>
+                </div>
+                <div id="shl-summary-meta" class="shl-meta"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- QR + WEB LINK 2: E-PRESCRIPTION / PHARMACY -->
+          <div class="shl-card rx-card">
+            <div class="shl-card-header">
+              <span class="shl-card-title">2. e-Prescription (Rx)</span>
+              <span class="shl-tag">Pharmacy / Dispensing</span>
+            </div>
+            <div class="shl-body">
+              <div id="qrcode-rx" class="qr-frame"></div>
+              <div class="shl-info">
+                <p id="rx-qr-desc">FHIR <code>MedicationRequest</code> bundle with active/updated prescriptions for pharmacy dispensing.</p>
+                <div class="web-link-box">
+                  <strong>Shareable Web Link:</strong><br />
+                  <a id="link-open-rx" href="#rx-viewer">Open e-Prescription Pharmacy Packet ↗</a>
+                </div>
+                <div class="btn-row">
+                  <button id="btn-copy-rx-shl" class="btn-rx" type="button">Copy e-Prescription Web &amp; SHL Link</button>
+                </div>
+                <div id="shl-rx-meta" class="shl-meta"></div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- MODAL FOR CLICKABLE WEB LINK PREVIEW -->
+  <div id="shl-viewer-modal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="modal-title">SMART Health Link Viewer</h3>
+        <button id="btn-close-modal" class="btn-secondary" type="button" style="padding: 5px 12px; font-size: 0.82rem;">Close</button>
+      </div>
+      <div id="modal-body-content" style="font-size: 0.92rem;"></div>
+      <pre id="modal-fhir-json" class="fhir-json-preview"></pre>
+    </div>
   </div>
 
   <script>
@@ -707,7 +891,11 @@
     let isLiveFhir = false;
     let currentPatientName = "Patient";
     let currentPatientId = "fhir-patient";
-    let currentShlString = "";
+    let currentSummaryWebUrl = "";
+    let currentRxWebUrl = "";
+    let currentLiveAllergies = [];
+    let currentLiveConditions = [];
+    let currentLiveMeds = [];
     let selectedMesaValleyPatientKey = null;
     let selectedMesaValleyDoctorName = "";
 
@@ -997,7 +1185,7 @@
     }
 
     // ==========================================
-    // SHARED CLINICAL SUMMARY & QR LOGIC
+    // SHARED CLINICAL SUMMARY & DUAL QR + WEB LINK LOGIC
     // ==========================================
     function updateDirectionUI(mode) {
       currentMode = mode;
@@ -1008,7 +1196,7 @@
         btnOutbound.classList.add("active");
         btnReturn.classList.remove("active");
         transferBanner.classList.remove("return-mode");
-        transferBanner.innerHTML = `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging baseline FHIR patient summary, active problems, allergies, and current medications into an interoperable transfer packet.`;
+        transferBanner.innerHTML = `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging International Patient Summary (IPS) FHIR bundle, active conditions, allergies, and current medications into an interoperable transfer packet.`;
 
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.outboundMedsHighlight;
@@ -1018,7 +1206,7 @@
         btnReturn.classList.add("active");
         btnOutbound.classList.remove("active");
         transferBanner.classList.add("return-mode");
-        transferBanner.innerHTML = `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Synchronizing inpatient/ED discharge updates, medication reconciliation alerts, and follow-up instructions back to ${facilityName}.`;
+        transferBanner.innerHTML = `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Synchronizing inpatient/ED discharge International Patient Summary (IPS) updates, medication reconciliation alerts, and follow-up instructions back to ${facilityName}.`;
 
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.returnMedsHighlight;
@@ -1027,7 +1215,7 @@
       }
 
       if (!document.getElementById("shl-output").classList.contains("hidden")) {
-        generateSmartHealthLinkQR();
+        generateDualSmartHealthLinks();
       }
     }
 
@@ -1072,32 +1260,32 @@
         document.getElementById("patient-identity").textContent = currentPatientName;
 
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
-        const allergies = (allergyRes.entry || []).map(e => {
+        currentLiveAllergies = (allergyRes.entry || []).map(e => {
           const r = e.resource;
           return r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy";
         });
         document.getElementById("safety-allergies").textContent =
-          allergies.length ? allergies.join("; ") : "No known allergies recorded in sandbox";
+          currentLiveAllergies.length ? currentLiveAllergies.join("; ") : "No known allergies recorded in sandbox";
 
         const condRes = await client.request(`Condition?patient=${client.patient.id}`);
         const conditions = (condRes.entry || []).map(e => {
           const r = e.resource;
           return r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition";
         });
-        const uniqueConditions = [...new Set(conditions)];
+        currentLiveConditions = [...new Set(conditions)];
         document.getElementById("safety-conditions").textContent =
-          uniqueConditions.length ? uniqueConditions.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
-        renderList("problems-list", uniqueConditions.length ? uniqueConditions : ["No active or historical problems recorded in sandbox."]);
+          currentLiveConditions.length ? currentLiveConditions.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
+        renderList("problems-list", currentLiveConditions.length ? currentLiveConditions : ["No active or historical problems recorded in sandbox."]);
 
         const medRes = await client.request(`MedicationRequest?patient=${client.patient.id}`);
         const meds = (medRes.entry || []).map(e => {
           const r = e.resource;
           return r.medicationCodeableConcept?.text || r.medicationCodeableConcept?.coding?.[0]?.display || "Prescribed Medication";
         });
-        const uniqueMeds = [...new Set(meds)];
+        currentLiveMeds = [...new Set(meds)];
         document.getElementById("safety-meds").textContent =
-          uniqueMeds.length ? uniqueMeds.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
-        renderList("meds-list", uniqueMeds.length ? uniqueMeds : ["No active medication requests found in sandbox."]);
+          currentLiveMeds.length ? currentLiveMeds.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
+        renderList("meds-list", currentLiveMeds.length ? currentLiveMeds : ["No active medication requests found in sandbox."]);
 
         const obsRes = await client.request(`Observation?patient=${client.patient.id}&category=vital-signs,laboratory&_sort=-date&_count=50`);
         const entries = obsRes.entry || [];
@@ -1147,39 +1335,153 @@
         .replace(/=+$/, "");
     }
 
-    function generateSmartHealthLinkQR() {
+    function generateDualSmartHealthLinks() {
       const shlBox = document.getElementById("shl-output");
-      const qrContainer = document.getElementById("qrcode");
-      const shlUriDiv = document.getElementById("shl-uri");
-      const shlMeta = document.getElementById("shl-meta");
+      const summaryQrContainer = document.getElementById("qrcode-summary");
+      const rxQrContainer = document.getElementById("qrcode-rx");
 
-      qrContainer.innerHTML = "";
+      summaryQrContainer.innerHTML = "";
+      rxQrContainer.innerHTML = "";
+
       const expUnix = Math.floor(Date.now() / 1000) + 86400; // 24 hours
-      const randomKey = toBase64Url(`key-${currentPatientId}-${Date.now()}`).slice(0, 43);
-
-      const shlManifestPayload = {
-        url: `https://launch.smarthealthit.org/v/r4/fhir/Patient/${currentPatientId}/$everything`,
-        key: randomKey,
-        exp: expUnix,
-        label: `${currentPatientName} (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`
-      };
-
-      currentShlString = `shlink:/${toBase64Url(JSON.stringify(shlManifestPayload))}`;
-
-      new QRCode(qrContainer, {
-        text: currentShlString,
-        width: 148,
-        height: 148,
-        correctLevel: QRCode.CorrectLevel.M
-      });
-
-      shlUriDiv.textContent = currentShlString;
-      const expDate = new Date(expUnix * 1000).toLocaleString("en-US", {
+      const expDateStr = new Date(expUnix * 1000).toLocaleString("en-US", {
         month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
       });
-      shlMeta.textContent = `Valid until ${expDate} • Scannable by SMART Health Link receivers`;
+      const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
+      const baseAppUrl = window.location.origin + window.location.pathname;
+
+      // 1. International Patient Summary (IPS) SHL (Patient/$summary)
+      const summaryKey = toBase64Url(`ips-${currentPatientId}-${Date.now()}`).slice(0, 43);
+      const summaryManifest = {
+        url: `https://launch.smarthealthit.org/v/r4/fhir/Patient/${currentPatientId}/$summary`,
+        key: summaryKey,
+        exp: expUnix,
+        label: `${currentPatientName} — International Patient Summary (IPS - ${directionLabel})`
+      };
+      const summaryShlPayload = `shlink:/${toBase64Url(JSON.stringify(summaryManifest))}`;
+      currentSummaryWebUrl = `${baseAppUrl}?shl_type=ips&patient=${encodeURIComponent(currentPatientId)}&mode=${currentMode}#${summaryShlPayload}`;
+
+      new QRCode(summaryQrContainer, {
+        text: currentSummaryWebUrl,
+        width: 132,
+        height: 132,
+        colorDark: "#0b4f8a",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      document.getElementById("link-open-ips").href = currentSummaryWebUrl;
+      document.getElementById("shl-summary-meta").textContent = `Expires ${expDateStr} • HL7 International Patient Summary (IPS)`;
+
+      // 2. e-Prescription SHL (MedicationRequest Pharmacy Bundle)
+      const rxKey = toBase64Url(`rx-${currentPatientId}-${currentMode}-${Date.now()}`).slice(0, 43);
+      const rxCount = !isLiveFhir && window.activeMesaValleyPatient
+        ? (currentMode === "outbound"
+            ? window.activeMesaValleyPatient.outboundMedsList.length
+            : window.activeMesaValleyPatient.returnMedsList.length)
+        : currentLiveMeds.length;
+
+      const rxManifest = {
+        url: `https://launch.smarthealthit.org/v/r4/fhir/MedicationRequest?patient=${currentPatientId}&status=active`,
+        key: rxKey,
+        exp: expUnix,
+        label: `${currentPatientName} — e-Prescription (${directionLabel}, ${rxCount} Rx)`
+      };
+      const rxShlPayload = `shlink:/${toBase64Url(JSON.stringify(rxManifest))}`;
+      currentRxWebUrl = `${baseAppUrl}?shl_type=rx&patient=${encodeURIComponent(currentPatientId)}&mode=${currentMode}#${rxShlPayload}`;
+
+      new QRCode(rxQrContainer, {
+        text: currentRxWebUrl,
+        width: 132,
+        height: 132,
+        colorDark: "#0f766e",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      document.getElementById("link-open-rx").href = currentRxWebUrl;
+      document.getElementById("rx-qr-desc").textContent = currentMode === "outbound"
+        ? `Baseline outpatient e-Prescription bundle (${rxCount} active medications) for pharmacy verification.`
+        : `Reconciled discharge e-Prescription bundle (${rxCount} updated medications) for retail pharmacy dispensing.`;
+      document.getElementById("shl-rx-meta").textContent = `Expires ${expDateStr} • FHIR MedicationRequest Bundle`;
+
       shlBox.classList.remove("hidden");
     }
+
+    // Clickable Web Link Viewer Modal
+    function openShlViewerModal(type) {
+      const modal = document.getElementById("shl-viewer-modal");
+      const titleEl = document.getElementById("modal-title");
+      const bodyEl = document.getElementById("modal-body-content");
+      const jsonEl = document.getElementById("modal-fhir-json");
+      const mvPat = window.activeMesaValleyPatient;
+
+      const activeMeds = !isLiveFhir && mvPat
+        ? (currentMode === "outbound" ? mvPat.outboundMedsList : mvPat.returnMedsList)
+        : currentLiveMeds;
+      const activeAllergies = !isLiveFhir && mvPat ? [mvPat.allergies] : currentLiveAllergies;
+      const activeProblems = !isLiveFhir && mvPat ? mvPat.problems : currentLiveConditions;
+
+      if (type === "ips") {
+        titleEl.textContent = `International Patient Summary (IPS) — ${currentPatientName}`;
+        bodyEl.innerHTML = `
+          <p><strong>FHIR Standard:</strong> HL7 International Patient Summary (IPS) Composition Bundle (<code>Patient/$summary</code>)</p>
+          <p><strong>Handoff Direction:</strong> ${currentMode === "outbound" ? "Outbound Referral / Transfer" : "Discharge / Return Handoff"}</p>
+          <p><strong>Allergies:</strong> ${activeAllergies.join("; ") || "None recorded"}</p>
+          <p><strong>Active Problems:</strong> ${activeProblems.join("; ") || "None recorded"}</p>
+          <p><strong>Medications Summary:</strong> ${activeMeds.join("; ") || "None recorded"}</p>
+        `;
+        jsonEl.textContent = JSON.stringify({
+          resourceType: "Bundle",
+          type: "document",
+          meta: { profile: ["http://hl7.org/fhir/uv/ips/StructureDefinition/Bundle-uv-ips"] },
+          timestamp: new Date().toISOString(),
+          subject: { reference: `Patient/${currentPatientId}`, display: currentPatientName },
+          sections: {
+            allergies: activeAllergies,
+            problems: activeProblems,
+            medications: activeMeds
+          }
+        }, null, 2);
+      } else {
+        titleEl.textContent = `e-Prescription Pharmacy Bundle — ${currentPatientName}`;
+        bodyEl.innerHTML = `
+          <p><strong>FHIR Standard:</strong> HL7 FHIR R4 <code>MedicationRequest</code> Dispensing Bundle</p>
+          <p><strong>Prescribing Context:</strong> ${sessionStorage.getItem("selectedFacility") || "Connected Facility"}</p>
+          <p><strong>Prescriptions Ready for Pharmacy Dispensing:</strong></p>
+          <ul>${activeMeds.map(m => `<li>${m}</li>`).join("") || "<li>No active prescriptions</li>"}</ul>
+        `;
+        jsonEl.textContent = JSON.stringify({
+          resourceType: "Bundle",
+          type: "collection",
+          timestamp: new Date().toISOString(),
+          patient: { reference: `Patient/${currentPatientId}`, display: currentPatientName },
+          entry: activeMeds.map((med, i) => ({
+            resource: {
+              resourceType: "MedicationRequest",
+              id: `rx-${i + 1}`,
+              status: "active",
+              intent: "order",
+              medicationCodeableConcept: { text: med }
+            }
+          }))
+        }, null, 2);
+      }
+
+      modal.classList.remove("hidden");
+    }
+
+    document.getElementById("link-open-ips").addEventListener("click", (e) => {
+      e.preventDefault();
+      openShlViewerModal("ips");
+    });
+
+    document.getElementById("link-open-rx").addEventListener("click", (e) => {
+      e.preventDefault();
+      openShlViewerModal("rx");
+    });
+
+    document.getElementById("btn-close-modal").addEventListener("click", () => {
+      document.getElementById("shl-viewer-modal").classList.add("hidden");
+    });
 
     // Event Listeners
     document.getElementById("btn-signin").addEventListener("click", () => {
@@ -1210,7 +1512,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & SHL QR Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Dual IPS/Rx QR + Web Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }
@@ -1222,14 +1524,23 @@
     btnOutbound.addEventListener("click", () => updateDirectionUI("outbound"));
     btnReturn.addEventListener("click", () => updateDirectionUI("return"));
 
-    document.getElementById("btn-generate-shl").addEventListener("click", generateSmartHealthLinkQR);
+    document.getElementById("btn-generate-shl").addEventListener("click", generateDualSmartHealthLinks);
 
-    document.getElementById("btn-copy-shl").addEventListener("click", () => {
-      if (!currentShlString) return;
-      navigator.clipboard.writeText(currentShlString).then(() => {
-        const btn = document.getElementById("btn-copy-shl");
+    document.getElementById("btn-copy-summary-shl").addEventListener("click", () => {
+      if (!currentSummaryWebUrl) return;
+      navigator.clipboard.writeText(currentSummaryWebUrl).then(() => {
+        const btn = document.getElementById("btn-copy-summary-shl");
         btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy SMART Health Link"; }, 2000);
+        setTimeout(() => { btn.textContent = "Copy IPS Web & SHL Link"; }, 2000);
+      });
+    });
+
+    document.getElementById("btn-copy-rx-shl").addEventListener("click", () => {
+      if (!currentRxWebUrl) return;
+      navigator.clipboard.writeText(currentRxWebUrl).then(() => {
+        const btn = document.getElementById("btn-copy-rx-shl");
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy e-Prescription Web & SHL Link"; }, 2000);
       });
     });
 

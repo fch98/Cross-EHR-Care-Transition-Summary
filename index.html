@@ -202,10 +202,10 @@
     </header>
 
     <section id="signed-out" class="card">
-      <p>Sign in with your EHR sandbox patient record or load the Mesa Valley rural transfer clinical case to generate an International Patient Summary (IPS), review key vitals, and create a scannable SMART Health Link for the receiving emergency team.</p>
+      <p>Sign in with your patient health record to generate an International Patient Summary (IPS), review key vitals and lipid results, and create a scannable SMART Health Link for your receiving care team.</p>
       <div class="action-row">
         <a href="./launch.html" class="btn-link">Sign in to Patient Record</a>
-        <button id="load-mesa-valley" type="button" class="btn-demo">Load Mesa Valley Case: Robert M. (72M)</button>
+        <button id="load-mesa-valley" type="button" class="btn-demo">Mesa Valley</button>
         <a href="./health.html" class="muted" style="margin-left:0.25rem;">System health check</a>
       </div>
     </section>
@@ -275,7 +275,7 @@
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
 
-      <p style="margin-top:1.25rem;"><a href="./" id="sign-out">Sign out / Switch Patient</a></p>
+      <p style="margin-top:1.25rem;"><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
     <p id="error" class="error" hidden></p>
@@ -293,7 +293,7 @@
       { key: "ldl", label: "LDL Cholesterol", codes: ["18262-6", "2089-1", "13457-7"] }
     ];
 
-    if (params.get("case") === "robert-m") {
+    if (params.get("case") === "mesa-valley") {
       summary = buildMesaValleyRobertCase();
       showSummary(summary);
     } else {
@@ -328,7 +328,7 @@
       var patient = {
         resourceType: "Patient",
         id: patientId,
-        name: [{ use: "official", text: "Robert M. (Mesa Valley Case)", family: "M.", given: ["Robert"] }],
+        name: [{ use: "official", text: "Robert M.", family: "M.", given: ["Robert"] }],
         gender: "male",
         birthDate: "1954-05-14",
         address: [{ text: "Rural West Texas (45 miles from Mesa Valley Health System)", state: "TX" }]
@@ -513,257 +513,4 @@
             coding: [{ system: "http://loinc.org", code: "30934-4", display: "Natriuretic peptide B [Mass/volume] in Serum or Plasma" }],
             text: "BNP (B-Type Natriuretic Peptide — Heart Failure Marker)"
           },
-          valueQuantity: { value: 980, unit: "pg/mL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-a1c-05",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: {
-            coding: [{ system: "http://loinc.org", code: "4548-4", display: "Hemoglobin A1c/Hemoglobin.total in Blood" }],
-            text: "Hemoglobin A1c (Urban Cardiology / Specialty Lab)"
-          },
-          valueQuantity: { value: 8.1, unit: "%" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-hdl-06",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: {
-            coding: [{ system: "http://loinc.org", code: "2085-9", display: "Cholesterol in HDL [Mass/volume] in Serum or Plasma" }],
-            text: "HDL Cholesterol"
-          },
-          valueQuantity: { value: 38, unit: "mg/dL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-ldl-07",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: {
-            coding: [{ system: "http://loinc.org", code: "18262-6", display: "Cholesterol in LDL [Mass/volume] in Serum or Plasma" }],
-            text: "LDL Cholesterol"
-          },
-          valueQuantity: { value: 118, unit: "mg/dL" }
-        }
-      ];
-
-      return {
-        isMesaValleyCase: true,
-        patient: patient,
-        problems: problems,
-        allergies: allergies,
-        medications: medications,
-        immunizations: immunizations,
-        results: results,
-        targetedObservations: results
-      };
-    }
-
-    function loadSummary(client) {
-      var id = client.patient.id;
-      var targetCodes = TARGET_OBSERVATIONS.reduce(function (acc, item) {
-        return acc.concat(item.codes);
-      }, []).join(",");
-
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id, 50),
-        search(client, "AllergyIntolerance", id, 50),
-        search(client, "MedicationRequest", id, 50),
-        search(client, "Immunization", id, 50),
-        search(client, "Observation", id, 30, "&_sort=-date"),
-        searchByCode(client, "Observation", id, targetCodes)
-      ]).then(function (rows) {
-        summary = {
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5],
-          targetedObservations: rows[6]
-        };
-        return summary;
-      });
-    }
-
-    function search(client, type, patientId, count, extraParams) {
-      var url = type + "?patient=" + encodeURIComponent(patientId) + "&_count=" + (count || 20) + (extraParams || "");
-      return client.request(url)
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function searchByCode(client, type, patientId, codesCsv) {
-      var url = type + "?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codesCsv) + "&_sort=-date&_count=20";
-      return client.request(url)
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = false;
-
-      var contextBanner = document.getElementById("case-context-banner");
-      if (data.isMesaValleyCase) {
-        contextBanner.hidden = false;
-        contextBanner.innerHTML = "<strong>Mesa Valley Health System (MVHS) Transfer Scenario:</strong> 72-year-old Medicare beneficiary presenting with acute heart failure decompensation (+5 lb weight gain, shortness of breath). Replaces fragmented fax/portal records between Mesa Valley Rural Clinic, Urban Cardiology (110+ miles away), and Receiving Hub ED.";
-      } else {
-        contextBanner.hidden = true;
-      }
-
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        capitalize(patient.gender) || "Gender not recorded",
-        formatReadableDate(patient.birthDate),
-        formatAge(patient.birthDate)
-      ].join("  •  ");
-
-      renderSafetyBanner(data);
-      renderKeyObservations(data.targetedObservations, data.results);
-
-      var cleanProblems = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
-        return codeText(item.code);
-      }));
-      var cleanAllergies = uniqueStrings(data.allergies.map(function (item) {
-        return codeText(item.code);
-      }));
-      var cleanMeds = deduplicateMedications(data.medications);
-      var cleanImmunizations = uniqueStrings(data.immunizations.map(function (item) {
-        return codeText(item.vaccineCode);
-      }));
-
-      fillList("problems", cleanProblems, function (name) { return name; });
-      fillList("allergies", cleanAllergies, function (name) { return name; });
-      fillList("medications", cleanMeds, function (name) { return name; });
-      fillList("immunizations", cleanImmunizations, function (name) { return name; });
-      var clinicalResults = data.results.filter(function (obs) {
-        return !/prapare|protocol for responding/i.test(codeText(obs.code));
-      });
-      fillList("results", clinicalResults, resultLine);
-    }
-
-    function renderSafetyBanner(data) {
-      var allergyNames = uniqueStrings(data.allergies.map(function (item) {
-        return codeText(item.code);
-      }));
-      document.getElementById("safety-allergies").textContent = allergyNames.length
-        ? allergyNames.join(", ")
-        : "No known allergies recorded in sandbox";
-
-      var highAlertPattern = /warfarin|apixaban|rivaroxaban|clopidogrel|prasugrel|ticagrelor|aspirin|heparin|enoxaparin|alteplase|insulin|nitroglycerin|metoprolol|amiodarone|furosemide|empagliflozin/i;
-      var allMedNames = deduplicateMedications(data.medications);
-      var highAlertMeds = allMedNames.filter(function (name) { return highAlertPattern.test(name); });
-      document.getElementById("safety-meds").textContent = highAlertMeds.length
-        ? highAlertMeds.join(", ")
-        : (allMedNames.length ? "None flagged (see full medication list below)" : "No active medications recorded");
-
-      var clinicalConditions = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
-        return codeText(item.code);
-      }));
-      document.getElementById("safety-conditions").textContent = clinicalConditions.length
-        ? clinicalConditions.slice(0, 6).join("; ")
-        : "No acute or chronic conditions recorded";
-    }
-
-    function renderKeyObservations(targeted, fallbackResults) {
-      var container = document.getElementById("key-observations");
-      container.textContent = "";
-      var pool = (targeted || []).concat(fallbackResults || []);
-
-      TARGET_OBSERVATIONS.forEach(function (target) {
-        var match = findLatestByLoinc(pool, target.codes);
-        var box = document.createElement("div");
-        box.className = "metric-box";
-
-        var label = document.createElement("span");
-        label.className = "metric-label";
-        label.textContent = target.label;
-
-        var value = document.createElement("span");
-        value.className = "metric-value";
-        value.textContent = match ? formatObservationValue(match) : "Not recorded";
-
-        var dateSpan = document.createElement("span");
-        dateSpan.className = "metric-date";
-        dateSpan.textContent = (match && match.effectiveDateTime)
-          ? "Recorded: " + formatReadableDate(match.effectiveDateTime.slice(0, 10))
-          : "";
-
-        box.appendChild(label);
-        box.appendChild(value);
-        if (dateSpan.textContent) box.appendChild(dateSpan);
-        container.appendChild(box);
-      });
-    }
-
-    function findLatestByLoinc(observations, loincList) {
-      var matches = observations.filter(function (obs) {
-        var codings = (obs.code && obs.code.coding) || [];
-        return codings.some(function (c) { return loincList.indexOf(c.code) !== -1; });
-      });
-      matches.sort(function (a, b) {
-        return (b.effectiveDateTime || "").localeCompare(a.effectiveDateTime || "");
-      });
-      return matches[0] || null;
-    }
-
-    function formatObservationValue(resource) {
-      if (Array.isArray(resource.component) && resource.component.length) {
-        var sys = null;
-        var dia = null;
-        resource.component.forEach(function (comp) {
-          var codes = ((comp.code && comp.code.coding) || []).map(function (c) { return c.code; });
-          if (codes.indexOf("8480-6") !== -1 && comp.valueQuantity) {
-            sys = Math.round(comp.valueQuantity.value);
-          }
-          if (codes.indexOf("8462-4") !== -1 && comp.valueQuantity) {
-            dia = Math.round(comp.valueQuantity.value);
-          }
-        });
-        if (sys !== null && dia !== null) {
-          return sys + "/" + dia + " mmHg";
-        }
-        return resource.component.map(function (c) {
-          var compName = codeText(c.code);
-          var compVal = c.valueQuantity
-            ? (roundNum(c.valueQuantity.value) + " " + cleanUnit(c.valueQuantity.unit)).trim()
-            : (c.valueCodeableConcept ? codeText(c.valueCodeableConcept) : "");
-          return compName && compVal ? (compName + " = " + compVal) : compVal;
-        }).filter(Boolean).join("; ");
-      }
-
-      if (resource.valueQuantity && resource.valueQuantity.value != null) {
-        var unit = cleanUnit(resource.valueQuantity.unit);
-        return (roundNum(resource.valueQuantity.value) + (unit ? " " + unit : "")).trim();
-      }
-      if (resource.valueCodeableConcept) return codeText(resource.valueCodeableConcept);
-      if (resource.valueString) return resource.valueString;
-      return "Recorded";
-    }
-
-    function cleanUnit(unit) {
-      if (!unit) return "";
-      return unit.replace(/\{[^}]+\}/g, "").trim();
-    }
-
-    function roundNum(val) {
-      return typeof val === "number" ? Number(val.toFixed(1)) : val;
-    }
-
-    function filterClinicalConditions(conditions) {
-      var nonClinicalPattern = /medication review due|employment|unemployed|education|school|social contact|stress|housing|finding|gingivitis|dental|caries|cerumen/i;
-      var filtered = conditions.filter(function (item) {
-        var text = codeText(item.code
+          valueQuantity: { value: 980, unit: "pg/mL

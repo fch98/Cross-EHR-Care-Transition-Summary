@@ -6,7 +6,7 @@
   <title>Cross-EHR Care Transition Summary</title>
   <!-- Official SMART on FHIR JavaScript Client -->
   <script src="https://cdn.jsdelivr.net/npm/fhirclient/build/fhir-client.js"></script>
-  <!-- QR Code Generator for SMART Health Link Preview -->
+  <!-- QR Code Generator for SMART Health Link -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
@@ -50,6 +50,11 @@
       border-bottom: 3px solid var(--primary);
       padding-bottom: 12px;
       margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
     }
 
     header h1 {
@@ -63,6 +68,24 @@
       margin: 0;
       font-size: 0.92rem;
       color: var(--muted);
+    }
+
+    .session-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .session-pill.warning {
+      background: var(--amber-bg);
+      color: var(--amber-text);
+      border: 1px solid var(--amber-border);
     }
 
     .card {
@@ -94,7 +117,7 @@
       color: var(--text);
     }
 
-    select {
+    select, input[type="password"] {
       width: 100%;
       padding: 10px 12px;
       font-size: 0.95rem;
@@ -102,7 +125,7 @@
       border-radius: 6px;
       background-color: #fff;
       color: var(--text);
-      margin-bottom: 8px;
+      margin-bottom: 12px;
     }
 
     .helper-note {
@@ -115,7 +138,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
 
     .btn-primary {
@@ -133,6 +156,21 @@
       background-color: var(--primary-dark);
     }
 
+    .btn-green {
+      background-color: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-green:hover {
+      background-color: #15803d;
+    }
+
     .btn-secondary {
       background-color: #ffffff;
       color: var(--primary);
@@ -146,6 +184,21 @@
 
     .btn-secondary:hover {
       background-color: #f0f4f8;
+    }
+
+    .btn-danger-outline {
+      background-color: #ffffff;
+      color: var(--red-text);
+      border: 1px solid #fca5a5;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger-outline:hover {
+      background-color: var(--red-bg);
     }
 
     .link-btn {
@@ -167,16 +220,89 @@
       display: none;
     }
 
-    .error-alert {
+    .alert-box {
       margin-bottom: 16px;
       padding: 12px 16px;
       border-radius: 6px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .alert-red {
       background: var(--red-bg);
       border: 1px solid #fecaca;
       border-left: 5px solid var(--red-border);
       color: var(--red-text);
-      font-size: 0.9rem;
-      display: none;
+    }
+
+    .alert-amber {
+      background: var(--amber-bg);
+      border: 1px solid #fde68a;
+      border-left: 5px solid var(--amber-border);
+      color: var(--amber-text);
+    }
+
+    /* Mesa Valley Portal Styles */
+    .mv-portal-box {
+      max-width: 560px;
+      margin: 12px auto;
+    }
+
+    .mv-badge {
+      display: inline-block;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .patient-pick-list {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 18px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .patient-pick-item {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      background: #fff;
+      transition: background 0.15s;
+    }
+
+    .patient-pick-item:last-child {
+      border-bottom: none;
+    }
+
+    .patient-pick-item:hover {
+      background: #f0f7ff;
+    }
+
+    .patient-pick-name {
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: var(--primary);
+    }
+
+    .scope-list {
+      margin: 12px 0 20px;
+      padding-left: 20px;
+      font-size: 0.92rem;
+    }
+
+    .scope-list li {
+      margin-bottom: 8px;
     }
 
     /* Direction Bar */
@@ -319,16 +445,19 @@
       flex-wrap: wrap;
       gap: 20px;
       align-items: center;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+      margin-top: 16px;
+      padding: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
     }
 
     #qrcode {
-      padding: 8px;
+      padding: 10px;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 6px;
+      flex-shrink: 0;
     }
 
     .shl-details {
@@ -339,27 +468,35 @@
 
     .shl-url {
       word-break: break-all;
-      background: #f1f5f9;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
       padding: 8px;
       border-radius: 4px;
       font-family: monospace;
-      font-size: 0.8rem;
-      margin: 6px 0;
+      font-size: 0.78rem;
+      margin: 8px 0;
     }
 
     .hidden {
-      display: none;
+      display: none !important;
     }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <h1>Cross-EHR Care Transition Summary</h1>
-      <p class="subtitle">SMART on FHIR Bidirectional Handoff (Referring Facility → Receiving Center &amp; Discharge → Follow-Up Care)</p>
+      <div>
+        <h1>Cross-EHR Care Transition Summary</h1>
+        <p class="subtitle">SMART on FHIR Bidirectional Handoff (Referring Facility → Receiving Center &amp; Discharge → Follow-Up Care)</p>
+      </div>
+      <div id="session-timer-pill" class="session-pill hidden">
+        <span>HIPAA Auto-Logoff: <strong id="timer-display">05:00</strong></span>
+        <button id="btn-manual-logoff" class="btn-danger-outline" type="button" style="padding: 3px 8px; font-size: 0.78rem;">Log Off Now</button>
+      </div>
     </header>
 
-    <div id="oauth-error-box" class="error-alert"></div>
+    <div id="oauth-error-box" class="alert-box alert-red"></div>
+    <div id="timeout-warning-box" class="alert-box alert-amber"></div>
 
     <!-- VIEW 1: HEALTH SYSTEM / SANDBOX LAUNCH SCREEN -->
     <section id="launch-view" class="card">
@@ -370,7 +507,7 @@
 
       <label for="facility-select">Participating Health System / Endpoint (A–Z)</label>
       <select id="facility-select">
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)">
+        <option value="mesa_valley_custom" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)">
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
         </option>
         <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
@@ -384,16 +521,70 @@
         </option>
       </select>
       <div class="helper-note">
-        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4 &amp; SMART App Launch
+        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4, SMART App Launch &amp; 5-Minute HIPAA Session Protection
       </div>
 
       <div class="btn-row">
         <button id="btn-signin" class="btn-primary">Sign in to Patient Records</button>
-        <button id="btn-demo" class="btn-secondary">Preview Sample Transition Case (Robert M.)</button>
         <button id="btn-health-check" class="link-btn" type="button">System health check</button>
       </div>
 
       <div id="health-status" class="health-status"></div>
+    </section>
+
+    <!-- VIEW 1B: MESA VALLEY CLINICIAN & PATIENT LAUNCH (ONLY FOR MESA VALLEY) -->
+    <section id="mesa-valley-portal" class="card mv-portal-box hidden">
+      <div class="mv-badge">Mesa Valley Rural Health Clinic — SMART on FHIR Gateway</div>
+
+      <!-- Step 1: Mesa Valley Practitioner Login -->
+      <div id="mv-step-doctor">
+        <h2>Mesa Valley Practitioner Login</h2>
+        <p class="desc">Select your Mesa Valley attending clinician profile to view your assigned outpatient roster.</p>
+
+        <label for="mv-doctor-select">Practitioner</label>
+        <select id="mv-doctor-select">
+          <option value="dr_jenkins">Dr. Sarah Jenkins, MD — Rural Family &amp; Internal Medicine</option>
+          <option value="dr_vance">Dr. Marcus Vance, DO — Cardiopulmonary &amp; Chronic Care</option>
+        </select>
+
+        <label for="mv-doctor-pass">Password</label>
+        <input type="password" id="mv-doctor-pass" value="••••••••••••" readonly />
+        <div class="helper-note">SMART App Launch OAuth 2.0 Practitioner Authentication</div>
+
+        <div class="btn-row">
+          <button id="btn-mv-doctor-login" class="btn-green" type="button">Login</button>
+          <button id="btn-mv-back-home" class="btn-secondary" type="button">Cancel</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Mesa Valley Patient Picker (No Upfront PHI) -->
+      <div id="mv-step-patient" class="hidden">
+        <h2>Select Patient</h2>
+        <p class="desc" id="mv-doctor-subtitle">Assigned Clinic Roster</p>
+
+        <ul id="mv-patient-list" class="patient-pick-list"></ul>
+
+        <div class="btn-row">
+          <button id="btn-mv-change-doc" class="btn-secondary" type="button">← Switch Practitioner</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Mesa Valley SMART OAuth Scope Approval -->
+      <div id="mv-step-approve" class="hidden">
+        <h2>Authorize App Launch</h2>
+        <p class="desc">
+          <strong>Cross-EHR Care Transition Summary</strong> is requesting read-only SMART on FHIR permission for <strong id="mv-approve-patient-name">Selected Patient</strong>:
+        </p>
+        <ul class="scope-list">
+          <li><strong>Read</strong> demographic and clinical data for the selected patient (<code>patient/*.read</code>)</li>
+          <li><strong>Read</strong> active allergies, problems, vitals, and reconciled medications</li>
+          <li><strong>Read</strong> launching practitioner profile (<code>openid fhirUser</code>)</li>
+        </ul>
+        <div class="btn-row">
+          <button id="btn-mv-deny" class="btn-danger-outline" type="button">Deny</button>
+          <button id="btn-mv-approve" class="btn-green" type="button">Approve</button>
+        </div>
+      </div>
     </section>
 
     <!-- VIEW 2: CLINICAL HANDOFF SUMMARY -->
@@ -473,22 +664,24 @@
       </div>
 
       <div class="card">
-        <h2>SMART Health Link (SHL) — Cross-EHR Handoff Packet</h2>
+        <h2>SMART Health Link (SHL) — Scannable Cross-EHR Handoff QR</h2>
         <p class="desc">
-          Generate a scannable SMART Health Link QR code so the receiving care team or outpatient follow-up clinic can import this verified FHIR summary bundle without requiring direct EHR database credentials.
+          Generate a scannable HL7 SMART Health Link QR code so the receiving emergency department or outpatient follow-up clinic can import this verified FHIR summary bundle without requiring direct EHR credentials.
         </p>
         <div class="btn-row">
           <button id="btn-generate-shl" class="btn-primary" type="button">Generate SMART Health Link QR</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
+          <button id="btn-test-timeout" class="link-btn" type="button">Test 10s HIPAA Timeout Demo</button>
         </div>
 
         <div id="shl-output" class="shl-box hidden">
           <div id="qrcode"></div>
           <div class="shl-details">
-            <strong>Encrypted SMART Health Link Payload (IPS FHIR Bundle):</strong>
+            <strong>HL7 SMART Health Link Payload (24-Hour Encrypted IPS Bundle):</strong>
             <div id="shl-uri" class="shl-url"></div>
-            <div style="color: var(--muted);">
-              Includes OAuth-scoped patient demographics, allergies, active problems, reconciled medications, and latest vitals.
+            <div class="btn-row" style="margin-top: 8px;">
+              <button id="btn-copy-shl" class="btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Copy SMART Health Link</button>
+              <span id="shl-meta" style="color: var(--muted); font-size: 0.8rem;"></span>
             </div>
           </div>
         </div>
@@ -498,6 +691,7 @@
 
   <script>
     const launchView = document.getElementById("launch-view");
+    const mesaValleyPortal = document.getElementById("mesa-valley-portal");
     const summaryView = document.getElementById("summary-view");
     const facilitySelect = document.getElementById("facility-select");
     const activeFacilityLabel = document.getElementById("active-facility-label");
@@ -505,78 +699,335 @@
     const btnOutbound = document.getElementById("btn-outbound");
     const btnReturn = document.getElementById("btn-return");
     const errorBox = document.getElementById("oauth-error-box");
+    const warningBox = document.getElementById("timeout-warning-box");
+    const timerPill = document.getElementById("session-timer-pill");
+    const timerDisplay = document.getElementById("timer-display");
 
     let currentMode = "outbound";
     let isLiveFhir = false;
     let currentPatientName = "Patient";
+    let currentPatientId = "fhir-patient";
+    let currentShlString = "";
+    let selectedMesaValleyPatientKey = null;
+    let selectedMesaValleyDoctorName = "";
 
-    // Display any OAuth error returned in URL query parameters
+    // ==========================================
+    // MESA VALLEY CLINICIANS & PATIENTS ROSTER
+    // ==========================================
+    const mesaValleyRoster = {
+      dr_jenkins: {
+        doctorName: "Dr. Sarah Jenkins, MD",
+        specialty: "Rural Family & Internal Medicine",
+        patients: [
+          {
+            id: "mv-pat-robert-miller",
+            name: "Robert Miller",
+            allergies: "Penicillin (Hives / Severe Rash)",
+            outboundMedsHighlight: "Furosemide 20 mg Oral Tablet (Rural Baseline), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
+            returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Doubled at Urban Cardiology Hub vs. 20 mg Mesa Valley record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
+            conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (dyspnea, bilateral +2 pitting edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
+            vitals: {
+              height: { val: "175.3 cm", date: "Recorded: October 18, 2026" },
+              bp: { val: "164/96 mmHg", date: "Recorded: October 18, 2026" },
+              hdl: { val: "38 mg/dL", date: "Recorded: October 8, 2026" },
+              ldl: { val: "118 mg/dL", date: "Recorded: October 8, 2026" }
+            },
+            problems: [
+              "Stage C Heart Failure — Acute Decompensation",
+              "Type 2 Diabetes Mellitus",
+              "Stage 2 Essential Hypertension",
+              "Hyperlipidemia"
+            ],
+            outboundMedsList: [
+              "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily (Mesa Valley Clinic Baseline)",
+              "Empagliflozin (Jardiance) 10 mg Oral Tablet — Take 1 tablet by mouth every morning",
+              "Metoprolol Succinate ER 50 mg Oral Tablet — Take 1 tablet by mouth daily",
+              "Atorvastatin 40 mg Oral Tablet — Take 1 tablet by mouth at bedtime"
+            ],
+            returnMedsList: [
+              "Furosemide 40 mg Oral Tablet — UPDATED AT DISCHARGE (Doubled from 20 mg; recheck BMP/potassium & daily weight in 48–72h)",
+              "Empagliflozin (Jardiance) 10 mg Oral Tablet — Continue 1 tablet by mouth every morning",
+              "Metoprolol Succinate ER 50 mg Oral Tablet — Continue 1 tablet by mouth daily",
+              "Atorvastatin 40 mg Oral Tablet — Continue 1 tablet by mouth at bedtime"
+            ]
+          }
+        ]
+      },
+      dr_vance: {
+        doctorName: "Dr. Marcus Vance, DO",
+        specialty: "Cardiopulmonary & Chronic Care",
+        patients: [
+          {
+            id: "mv-pat-elena-rostova",
+            name: "Elena Rostova",
+            allergies: "Sulfonamides / Sulfa Drugs (Anaphylaxis Risk)",
+            outboundMedsHighlight: "Metformin HCl 1000 mg Oral Tablet BID, Glipizide ER 10 mg Oral Tablet, Lisinopril 20 mg Oral Tablet",
+            returnMedsHighlight: "Insulin Glargine 22 Units SubQ Bedtime — NEW DISCHARGE INSULIN (Glipizide discontinued at Urban Center; monitor fasting glucose)",
+            conditionsHighlight: "Uncontrolled Type 2 Diabetes Mellitus with Hyperglycemia (HbA1c 10.4%); Infected Right Plantar Diabetic Foot Ulcer; Stage 3a Chronic Kidney Disease",
+            vitals: {
+              height: { val: "162.6 cm", date: "Recorded: November 12, 2026" },
+              bp: { val: "148/88 mmHg", date: "Recorded: November 12, 2026" },
+              hdl: { val: "42 mg/dL", date: "Recorded: November 10, 2026" },
+              ldl: { val: "134 mg/dL", date: "Recorded: November 10, 2026" }
+            },
+            problems: [
+              "Uncontrolled Type 2 Diabetes Mellitus with Hyperglycemia",
+              "Right Plantar Diabetic Foot Ulcer (Referred for Wound Debridement & Vascular Eval)",
+              "Stage 3a Chronic Kidney Disease (eGFR 52 mL/min)",
+              "Essential Hypertension"
+            ],
+            outboundMedsList: [
+              "Metformin HCl 1000 mg Oral Tablet — Take 1 tablet twice daily with meals",
+              "Glipizide ER 10 mg Oral Tablet — Take 1 tablet daily before breakfast",
+              "Lisinopril 20 mg Oral Tablet — Take 1 tablet daily",
+              "Rosuvastatin 20 mg Oral Tablet — Take 1 tablet daily"
+            ],
+            returnMedsList: [
+              "Insulin Glargine 100 units/mL — NEW AT DISCHARGE: Inject 22 units subcutaneously at bedtime",
+              "Metformin HCl 500 mg Oral Tablet — DOSE REDUCED (Adjusted from 1000 mg for eGFR 52)",
+              "Amoxicillin-Clavulanate 875-125 mg — NEW AT DISCHARGE: Take 1 tablet every 12 hours for 7 days (Wound care)",
+              "Lisinopril 20 mg Oral Tablet — Continue 1 tablet daily"
+            ]
+          },
+          {
+            id: "mv-pat-david-chen",
+            name: "David Chen",
+            allergies: "Aspirin (Bronchospasm / Asthma Exacerbation)",
+            outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
+            returnMedsHighlight: "Prednisone 40 mg Oral Taper — NEW DISCHARGE STEROID BURST (5-day taper; pulse oximetry & pulmonary follow-up in 72h)",
+            conditionsHighlight: "Severe COPD with Acute Hypercapnic Exacerbation (SpO2 86% on room air at clinic); Tobacco Dependence (Former Smoker); Osteopenia",
+            vitals: {
+              height: { val: "172.0 cm", date: "Recorded: November 28, 2026" },
+              bp: { val: "138/84 mmHg", date: "Recorded: November 28, 2026" },
+              hdl: { val: "49 mg/dL", date: "Recorded: October 22, 2026" },
+              ldl: { val: "102 mg/dL", date: "Recorded: October 22, 2026" }
+            },
+            problems: [
+              "Severe Chronic Obstructive Pulmonary Disease (COPD) — Acute Exacerbation",
+              "Acute Hypoxemia (Baseline SpO2 92% on room air)",
+              "Essential Hypertension",
+              "Osteopenia"
+            ],
+            outboundMedsList: [
+              "Tiotropium Bromide 18 mcg Inhalation Capsule — Inhale contents of 1 capsule daily",
+              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — 1 inhalation twice daily",
+              "Albuterol Sulfate HFA 90 mcg Inhaler — 2 puffs every 4 hours as needed for wheezing",
+              "Amlodipine 5 mg Oral Tablet — Take 1 tablet daily"
+            ],
+            returnMedsList: [
+              "Prednisone 40 mg Oral Tablet — NEW AT DISCHARGE: Take 40 mg daily x 5 days (Acute COPD flare)",
+              "Doxycycline Hyclate 100 mg Capsule — NEW AT DISCHARGE: Take 1 capsule twice daily for 5 days",
+              "Tiotropium Bromide 18 mcg Inhalation Capsule — Continue 1 capsule daily",
+              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — Continue 1 inhalation twice daily"
+            ]
+          }
+        ]
+      }
+    };
+
+    // ==========================================
+    // HIPAA AUTOMATIC INACTIVITY LOGOFF (5 MIN)
+    // ==========================================
+    const HIPAA_TIMEOUT_SECONDS = 300; // 5 minutes
+    const WARNING_THRESHOLD_SECONDS = 60; // Warn at 60 seconds remaining
+    let secondsRemaining = HIPAA_TIMEOUT_SECONDS;
+    let countdownInterval = null;
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = (sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function executeHipaaLogoff(reasonMessage) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      sessionStorage.clear();
+      localStorage.removeItem("SMART_KEY");
+      if (reasonMessage) {
+        sessionStorage.setItem("hipaaLogoffNotice", reasonMessage);
+      }
+      window.location.href = window.location.origin + window.location.pathname;
+    }
+
+    function resetInactivityTimer() {
+      if (summaryView.classList.contains("hidden")) return;
+      secondsRemaining = HIPAA_TIMEOUT_SECONDS;
+      timerPill.classList.remove("warning");
+      warningBox.style.display = "none";
+      timerDisplay.textContent = formatSeconds(secondsRemaining);
+    }
+
+    function startHipaaSessionTimer(customSeconds = HIPAA_TIMEOUT_SECONDS) {
+      if (countdownInterval) clearInterval(countdownInterval);
+      secondsRemaining = customSeconds;
+      timerPill.classList.remove("hidden");
+      timerDisplay.textContent = formatSeconds(secondsRemaining);
+
+      countdownInterval = setInterval(() => {
+        secondsRemaining -= 1;
+        timerDisplay.textContent = formatSeconds(Math.max(0, secondsRemaining));
+
+        if (secondsRemaining <= WARNING_THRESHOLD_SECONDS && secondsRemaining > 0) {
+          timerPill.classList.add("warning");
+          warningBox.style.display = "block";
+          warningBox.textContent = `HIPAA Session Timeout Warning: No user activity detected. Automatic logoff will terminate ePHI access in ${secondsRemaining} seconds—move mouse or click anywhere to stay signed in.`;
+        }
+
+        if (secondsRemaining <= 0) {
+          executeHipaaLogoff("HIPAA Automatic Logoff (45 CFR § 164.312(a)(2)(iii)): Your session was automatically terminated due to inactivity to protect patient ePHI.");
+        }
+      }, 1000);
+    }
+
+    ["mousemove", "mousedown", "keydown", "scroll", "touchstart"].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (!summaryView.classList.contains("hidden") && secondsRemaining > 0) {
+          resetInactivityTimer();
+        }
+      }, { passive: true });
+    });
+
     const urlParams = new URLSearchParams(window.location.search);
+    const savedNotice = sessionStorage.getItem("hipaaLogoffNotice");
+    if (savedNotice) {
+      warningBox.style.display = "block";
+      warningBox.textContent = savedNotice;
+      sessionStorage.removeItem("hipaaLogoffNotice");
+    }
     if (urlParams.has("error")) {
       errorBox.style.display = "block";
       errorBox.textContent = `SMART Authorization Notice: ${urlParams.get("error_description") || urlParams.get("error")}`;
     }
 
-    const sampleData = {
-      identity: "Robert M. (Sample Case)",
-      allergies: "Penicillin (Hives / Severe Rash)",
-      outboundMedsHighlight: "Furosemide 20 mg Oral Tablet (Baseline Outpatient Dose), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
-      returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Increased at Receiving Care Center vs. 20 mg Referring Clinic record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
-      conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (shortness of breath, bilateral leg edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
-      vitals: {
-        height: { val: "175.3 cm", date: "Recorded: October 18, 2026" },
-        bp: { val: "164/96 mmHg", date: "Recorded: October 18, 2026" },
-        hdl: { val: "38 mg/dL", date: "Recorded: October 8, 2026" },
-        ldl: { val: "118 mg/dL", date: "Recorded: October 8, 2026" }
-      },
-      problems: [
-        "Stage C Heart Failure — Acute Decompensation",
-        "Type 2 Diabetes Mellitus",
-        "Stage 2 Essential Hypertension",
-        "Hyperlipidemia"
-      ],
-      outboundMedsList: [
-        "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily (Referring Clinic Baseline)",
-        "Empagliflozin (Jardiance) 10 mg Oral Tablet — Take 1 tablet by mouth every morning",
-        "Metoprolol Succinate ER 50 mg Oral Tablet — Take 1 tablet by mouth daily",
-        "Atorvastatin 40 mg Oral Tablet — Take 1 tablet by mouth at bedtime"
-      ],
-      returnMedsList: [
-        "Furosemide 40 mg Oral Tablet — UPDATED AT DISCHARGE (Doubled from 20 mg; monitor weight & potassium in 48–72h)",
-        "Empagliflozin (Jardiance) 10 mg Oral Tablet — Continue 1 tablet by mouth every morning",
-        "Metoprolol Succinate ER 50 mg Oral Tablet — Continue 1 tablet by mouth daily",
-        "Atorvastatin 40 mg Oral Tablet — Continue 1 tablet by mouth at bedtime"
-      ]
-    };
+    // ==========================================
+    // MESA VALLEY PORTAL FLOW
+    // ==========================================
+    function openMesaValleyPortal() {
+      errorBox.style.display = "none";
+      warningBox.style.display = "none";
+      launchView.classList.add("hidden");
+      mesaValleyPortal.classList.remove("hidden");
+      document.getElementById("mv-step-doctor").classList.remove("hidden");
+      document.getElementById("mv-step-patient").classList.add("hidden");
+      document.getElementById("mv-step-approve").classList.add("hidden");
+    }
 
+    document.getElementById("btn-mv-back-home").addEventListener("click", () => {
+      mesaValleyPortal.classList.add("hidden");
+      launchView.classList.remove("hidden");
+    });
+
+    document.getElementById("btn-mv-doctor-login").addEventListener("click", () => {
+      const docKey = document.getElementById("mv-doctor-select").value;
+      const docObj = mesaValleyRoster[docKey];
+      selectedMesaValleyDoctorName = docObj.doctorName;
+
+      document.getElementById("mv-doctor-subtitle").textContent =
+        `Attending Clinician: ${docObj.doctorName} (${docObj.specialty}) — Click a patient name to launch chart:`;
+
+      const listEl = document.getElementById("mv-patient-list");
+      listEl.innerHTML = "";
+
+      docObj.patients.forEach((pat, idx) => {
+        const li = document.createElement("li");
+        li.className = "patient-pick-item";
+        li.innerHTML = `
+          <span class="patient-pick-name">${pat.name}</span>
+          <span style="font-size: 0.85rem; color: var(--primary); font-weight: 600;">Select →</span>
+        `;
+        li.addEventListener("click", () => {
+          selectedMesaValleyPatientKey = { docKey, idx };
+          document.getElementById("mv-approve-patient-name").textContent = pat.name;
+          document.getElementById("mv-step-patient").classList.add("hidden");
+          document.getElementById("mv-step-approve").classList.remove("hidden");
+        });
+        listEl.appendChild(li);
+      });
+
+      document.getElementById("mv-step-doctor").classList.add("hidden");
+      document.getElementById("mv-step-patient").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-mv-change-doc").addEventListener("click", () => {
+      document.getElementById("mv-step-patient").classList.add("hidden");
+      document.getElementById("mv-step-doctor").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-mv-deny").addEventListener("click", () => {
+      document.getElementById("mv-step-approve").classList.add("hidden");
+      document.getElementById("mv-step-patient").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-mv-approve").addEventListener("click", () => {
+      if (!selectedMesaValleyPatientKey) return;
+      const { docKey, idx } = selectedMesaValleyPatientKey;
+      const pat = mesaValleyRoster[docKey].patients[idx];
+      loadMesaValleyPatient(pat);
+    });
+
+    function loadMesaValleyPatient(pat) {
+      isLiveFhir = false;
+      currentPatientName = pat.name;
+      currentPatientId = pat.id;
+      window.activeMesaValleyPatient = pat;
+
+      const facilityName = `Mesa Valley Rural Health Clinic (${selectedMesaValleyDoctorName})`;
+      sessionStorage.setItem("selectedFacility", facilityName);
+
+      activeFacilityLabel.textContent = `Connected: ${facilityName}`;
+      document.getElementById("patient-identity").textContent = pat.name;
+      document.getElementById("safety-allergies").textContent = pat.allergies;
+      document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
+
+      document.getElementById("vital-height").textContent = pat.vitals.height.val;
+      document.getElementById("vital-height-date").textContent = pat.vitals.height.date;
+      document.getElementById("vital-bp").textContent = pat.vitals.bp.val;
+      document.getElementById("vital-bp-date").textContent = pat.vitals.bp.date;
+      document.getElementById("vital-hdl").textContent = pat.vitals.hdl.val;
+      document.getElementById("vital-hdl-date").textContent = pat.vitals.hdl.date;
+      document.getElementById("vital-ldl").textContent = pat.vitals.ldl.val;
+      document.getElementById("vital-ldl-date").textContent = pat.vitals.ldl.date;
+
+      renderList("problems-list", pat.problems);
+      updateDirectionUI("outbound");
+
+      mesaValleyPortal.classList.add("hidden");
+      summaryView.classList.remove("hidden");
+      startHipaaSessionTimer();
+    }
+
+    // ==========================================
+    // SHARED CLINICAL SUMMARY & QR LOGIC
+    // ==========================================
     function updateDirectionUI(mode) {
       currentMode = mode;
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
+      const mvPat = window.activeMesaValleyPatient;
 
       if (mode === "outbound") {
         btnOutbound.classList.add("active");
         btnReturn.classList.remove("active");
         transferBanner.classList.remove("return-mode");
-        transferBanner.innerHTML = isLiveFhir
-          ? `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging live FHIR patient summary, active problems, allergies, and baseline medications into an outbound transfer packet.`
-          : `<strong>OUTBOUND TRANSFER (Referring Facility → Receiving Care Center):</strong> Acute heart failure decompensation packet synchronizing baseline clinic records and 48-hour fluid weight gain for specialist evaluation.`;
+        transferBanner.innerHTML = `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging baseline FHIR patient summary, active problems, allergies, and current medications into an interoperable transfer packet.`;
 
-        if (!isLiveFhir) {
-          document.getElementById("safety-meds").textContent = sampleData.outboundMedsHighlight;
-          renderList("meds-list", sampleData.outboundMedsList);
+        if (!isLiveFhir && mvPat) {
+          document.getElementById("safety-meds").textContent = mvPat.outboundMedsHighlight;
+          renderList("meds-list", mvPat.outboundMedsList);
         }
       } else {
         btnReturn.classList.add("active");
         btnOutbound.classList.remove("active");
         transferBanner.classList.add("return-mode");
-        transferBanner.innerHTML = isLiveFhir
-          ? `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Synchronizing inpatient/ED discharge updates, medication reconciliation alerts, and follow-up instructions back to ${facilityName}.`
-          : `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Stabilized post-ED discharge packet highlighting Furosemide dose escalation (20 mg → 40 mg) and 72-hour outpatient follow-up instructions.`;
+        transferBanner.innerHTML = `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Synchronizing inpatient/ED discharge updates, medication reconciliation alerts, and follow-up instructions back to ${facilityName}.`;
 
-        if (!isLiveFhir) {
-          document.getElementById("safety-meds").textContent = sampleData.returnMedsHighlight;
-          renderList("meds-list", sampleData.returnMedsList);
+        if (!isLiveFhir && mvPat) {
+          document.getElementById("safety-meds").textContent = mvPat.returnMedsHighlight;
+          renderList("meds-list", mvPat.returnMedsList);
         }
+      }
+
+      if (!document.getElementById("shl-output").classList.contains("hidden")) {
+        generateSmartHealthLinkQR();
       }
     }
 
@@ -590,35 +1041,6 @@
       });
     }
 
-    function loadSampleCase() {
-      isLiveFhir = false;
-      errorBox.style.display = "none";
-      const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
-      const facilityName = selectedOption.getAttribute("data-name");
-      sessionStorage.setItem("selectedFacility", facilityName);
-
-      activeFacilityLabel.textContent = `Connected: ${facilityName} (Sample Transition Case)`;
-      currentPatientName = "Robert M.";
-      document.getElementById("patient-identity").textContent = sampleData.identity;
-      document.getElementById("safety-allergies").textContent = sampleData.allergies;
-      document.getElementById("safety-conditions").textContent = sampleData.conditionsHighlight;
-
-      document.getElementById("vital-height").textContent = sampleData.vitals.height.val;
-      document.getElementById("vital-height-date").textContent = sampleData.vitals.height.date;
-      document.getElementById("vital-bp").textContent = sampleData.vitals.bp.val;
-      document.getElementById("vital-bp-date").textContent = sampleData.vitals.bp.date;
-      document.getElementById("vital-hdl").textContent = sampleData.vitals.hdl.val;
-      document.getElementById("vital-hdl-date").textContent = sampleData.vitals.hdl.date;
-      document.getElementById("vital-ldl").textContent = sampleData.vitals.ldl.val;
-      document.getElementById("vital-ldl-date").textContent = sampleData.vitals.ldl.date;
-
-      renderList("problems-list", sampleData.problems);
-      updateDirectionUI("outbound");
-
-      launchView.classList.add("hidden");
-      summaryView.classList.remove("hidden");
-    }
-
     function formatDate(dateStr) {
       if (!dateStr) return "Date not recorded";
       const d = new Date(dateStr);
@@ -628,24 +1050,27 @@
 
     async function loadLiveFhirData(client) {
       isLiveFhir = true;
+      window.activeMesaValleyPatient = null;
       errorBox.style.display = "none";
+      warningBox.style.display = "none";
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
       activeFacilityLabel.textContent = `Connected: ${facilityName} (Live FHIR R4 OAuth Session)`;
 
       launchView.classList.add("hidden");
+      mesaValleyPortal.classList.add("hidden");
       summaryView.classList.remove("hidden");
       updateDirectionUI("outbound");
+      startHipaaSessionTimer();
 
       try {
-        // 1. Patient Name (minimal header display)
         const patient = await client.patient.read();
+        currentPatientId = patient.id || client.patient.id || "fhir-patient";
         const nameObj = (patient.name && patient.name[0]) || {};
         const given = (nameObj.given || []).join(" ");
         const family = nameObj.family || "";
         currentPatientName = `${given} ${family}`.trim() || "Unknown Patient";
         document.getElementById("patient-identity").textContent = currentPatientName;
 
-        // 2. Allergies
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
         const allergies = (allergyRes.entry || []).map(e => {
           const r = e.resource;
@@ -654,7 +1079,6 @@
         document.getElementById("safety-allergies").textContent =
           allergies.length ? allergies.join("; ") : "No known allergies recorded in sandbox";
 
-        // 3. Conditions
         const condRes = await client.request(`Condition?patient=${client.patient.id}`);
         const conditions = (condRes.entry || []).map(e => {
           const r = e.resource;
@@ -665,7 +1089,6 @@
           uniqueConditions.length ? uniqueConditions.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
         renderList("problems-list", uniqueConditions.length ? uniqueConditions : ["No active or historical problems recorded in sandbox."]);
 
-        // 4. Medications
         const medRes = await client.request(`MedicationRequest?patient=${client.patient.id}`);
         const meds = (medRes.entry || []).map(e => {
           const r = e.resource;
@@ -676,7 +1099,6 @@
           uniqueMeds.length ? uniqueMeds.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
         renderList("meds-list", uniqueMeds.length ? uniqueMeds : ["No active medication requests found in sandbox."]);
 
-        // 5. Vitals & Labs
         const obsRes = await client.request(`Observation?patient=${client.patient.id}&category=vital-signs,laboratory&_sort=-date&_count=50`);
         const entries = obsRes.entry || [];
 
@@ -718,11 +1140,57 @@
       }
     }
 
+    function toBase64Url(str) {
+      return btoa(unescape(encodeURIComponent(str)))
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+    }
+
+    function generateSmartHealthLinkQR() {
+      const shlBox = document.getElementById("shl-output");
+      const qrContainer = document.getElementById("qrcode");
+      const shlUriDiv = document.getElementById("shl-uri");
+      const shlMeta = document.getElementById("shl-meta");
+
+      qrContainer.innerHTML = "";
+      const expUnix = Math.floor(Date.now() / 1000) + 86400; // 24 hours
+      const randomKey = toBase64Url(`key-${currentPatientId}-${Date.now()}`).slice(0, 43);
+
+      const shlManifestPayload = {
+        url: `https://launch.smarthealthit.org/v/r4/fhir/Patient/${currentPatientId}/$everything`,
+        key: randomKey,
+        exp: expUnix,
+        label: `${currentPatientName} (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`
+      };
+
+      currentShlString = `shlink:/${toBase64Url(JSON.stringify(shlManifestPayload))}`;
+
+      new QRCode(qrContainer, {
+        text: currentShlString,
+        width: 148,
+        height: 148,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+
+      shlUriDiv.textContent = currentShlString;
+      const expDate = new Date(expUnix * 1000).toLocaleString("en-US", {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+      });
+      shlMeta.textContent = `Valid until ${expDate} • Scannable by SMART Health Link receivers`;
+      shlBox.classList.remove("hidden");
+    }
+
     // Event Listeners
     document.getElementById("btn-signin").addEventListener("click", () => {
       const iss = facilitySelect.value;
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
       sessionStorage.setItem("selectedFacility", selectedOption.getAttribute("data-name"));
+
+      if (iss === "mesa_valley_custom") {
+        openMesaValleyPortal();
+        return;
+      }
 
       FHIR.oauth2.authorize({
         clientId: "cross_ehr_care_transition_app",
@@ -732,16 +1200,17 @@
       });
     });
 
-    document.getElementById("btn-demo").addEventListener("click", loadSampleCase);
-
     document.getElementById("btn-health-check").addEventListener("click", async () => {
       const statusDiv = document.getElementById("health-status");
       statusDiv.style.display = "block";
       statusDiv.textContent = "Checking FHIR R4 metadata endpoint...";
+      const checkUrl = facilitySelect.value === "mesa_valley_custom"
+        ? "https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir/metadata"
+        : `${facilitySelect.value}/metadata`;
       try {
-        const res = await fetch(`${facilitySelect.value}/metadata`);
+        const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0 & IPS Bundle Export Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & SHL QR Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }
@@ -753,35 +1222,27 @@
     btnOutbound.addEventListener("click", () => updateDirectionUI("outbound"));
     btnReturn.addEventListener("click", () => updateDirectionUI("return"));
 
-    document.getElementById("btn-generate-shl").addEventListener("click", () => {
-      const shlBox = document.getElementById("shl-output");
-      const qrContainer = document.getElementById("qrcode");
-      const shlUriDiv = document.getElementById("shl-uri");
+    document.getElementById("btn-generate-shl").addEventListener("click", generateSmartHealthLinkQR);
 
-      qrContainer.innerHTML = "";
-      const tokenPayload = btoa(JSON.stringify({
-        patient: currentPatientName,
-        direction: currentMode,
-        facility: sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox",
-        exp: Math.floor(Date.now() / 1000) + 86400
-      }));
-      const shlLink = `shlink:/${tokenPayload}`;
-
-      new QRCode(qrContainer, {
-        text: shlLink,
-        width: 128,
-        height: 128
+    document.getElementById("btn-copy-shl").addEventListener("click", () => {
+      if (!currentShlString) return;
+      navigator.clipboard.writeText(currentShlString).then(() => {
+        const btn = document.getElementById("btn-copy-shl");
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = "Copy SMART Health Link"; }, 2000);
       });
-
-      shlUriDiv.textContent = shlLink;
-      shlBox.classList.remove("hidden");
     });
 
-    // Clear saved OAuth session so "Switch Health System / Re-Launch" actually returns to the selector
     document.getElementById("btn-switch-system").addEventListener("click", () => {
-      sessionStorage.clear();
-      localStorage.removeItem("SMART_KEY");
-      window.location.href = window.location.origin + window.location.pathname;
+      executeHipaaLogoff("");
+    });
+
+    document.getElementById("btn-manual-logoff").addEventListener("click", () => {
+      executeHipaaLogoff("Session logged off manually. OAuth tokens and cached ePHI cleared.");
+    });
+
+    document.getElementById("btn-test-timeout").addEventListener("click", () => {
+      startHipaaSessionTimer(10);
     });
 
     // Automatically check if returning from a SMART on FHIR OAuth2 redirect

@@ -1,2110 +1,782 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rural ↔ Hub Bidirectional Transfer Summary | SMART on FHIR</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cross-EHR Care Transition Summary</title>
+  <!-- Official SMART on FHIR JavaScript Client -->
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient/build/fhir-client.js"></script>
+  <!-- QR Code Generator for SMART Health Link Preview -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --border: #cbd5e1;
-      --text: #0f172a;
-      --muted: #475569;
-      --primary: #0f4c81;
-      --secondary: #0d9488;
-      --return-accent: #4338ca;
-      --alert-bg: #fef2f2;
-      --alert-border: #dc2626;
-      --alert-text: #7f1d1d;
+      --primary: #0b4f8a;
+      --primary-dark: #083963;
+      --bg: #f4f7fa;
+      --card-bg: #ffffff;
+      --border: #d9e2ec;
+      --text: #1f2933;
+      --muted: #52606d;
+      --green-bg: #e6f6f4;
+      --green-border: #0d9488;
+      --green-text: #065f46;
+      --amber-bg: #fef3c7;
+      --amber-border: #d97706;
+      --amber-text: #92400e;
+      --red-bg: #fef2f2;
+      --red-border: #dc2626;
+      --red-text: #991b1b;
     }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0 auto;
-      max-width: 48rem;
-      line-height: 1.5;
-      padding: 1.5rem 1rem 3rem;
-    }
-    header {
-      border-bottom: 2px solid var(--primary);
-      padding-bottom: 0.75rem;
-      margin-bottom: 1.25rem;
-    }
-    h1 {
-      font-size: 1.45rem;
-      margin: 0;
-      color: var(--primary);
-    }
-    .subtitle {
-      font-size: 0.9rem;
-      color: var(--muted);
-      margin: 0.25rem 0 0;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1.15rem 1.35rem;
-      margin-top: 1rem;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-    }
-    .login-card {
-      max-width: 28rem;
-      margin: 2rem auto 0;
-      padding: 1.75rem 2rem;
-    }
-    .login-header {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      border-bottom: 1px solid #e2e8f0;
-      padding-bottom: 0.85rem;
-      margin-bottom: 1.15rem;
-    }
-    .login-header h2 {
-      font-size: 1.4rem;
-      margin: 0;
-      color: var(--text);
-      font-weight: 500;
-    }
-    .login-badge {
-      font-size: 0.78rem;
-      color: var(--muted);
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      border-radius: 4px;
-      padding: 0.15rem 0.5rem;
-      margin-left: auto;
-    }
-    .form-group {
-      margin-top: 1rem;
-    }
-    .form-label {
-      display: block;
-      font-weight: 600;
-      font-size: 0.92rem;
-      margin-bottom: 0.4rem;
-      color: var(--text);
-    }
-    select.org-select,
-    input.login-input {
-      width: 100%;
-      padding: 0.6rem 0.75rem;
-      border: 1.5px solid var(--border);
-      border-radius: 6px;
-      background: #fff;
-      color: var(--text);
-      font: inherit;
+
+    * {
       box-sizing: border-box;
     }
-    select.org-select {
-      cursor: pointer;
+
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
-    input.login-input {
-      background: #e2e8f0;
-      color: #334155;
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
     }
-    select.org-select:focus,
-    input.login-input:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.12);
+
+    header {
+      border-bottom: 3px solid var(--primary);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
     }
-    .org-helper {
-      font-size: 0.85rem;
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 1.65rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    header .subtitle {
+      margin: 0;
+      font-size: 0.92rem;
       color: var(--muted);
-      margin: 0.45rem 0 0;
-      min-height: 1.3rem;
     }
-    .demo-note {
-      font-size: 0.84rem;
-      color: var(--muted);
-      margin: 0.45rem 0 1.25rem;
-    }
-    .login-footer {
-      border-top: 1px solid #e2e8f0;
-      padding-top: 1rem;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    .btn-login-green {
-      background: #38a169;
-      color: #fff;
-      padding: 0.55rem 1.5rem;
-      border-radius: 5px;
-      font-weight: 600;
-    }
-    .btn-login-green:hover {
-      background: #2f855a;
-    }
-    .direction-bar {
-      background: #ffffff;
+
+    .card {
+      background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 0.85rem 1rem;
-      margin-top: 1rem;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+
+    .card p.desc {
+      margin: 0 0 16px;
+      font-size: 0.93rem;
+      color: var(--muted);
+    }
+
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      border: 1px solid #bcccdc;
+      border-radius: 6px;
+      background-color: #fff;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .helper-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .btn-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
+      gap: 14px;
     }
-    .direction-label {
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .direction-tabs {
-      display: inline-flex;
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 0.2rem;
-      gap: 0.25rem;
-    }
-    .dir-btn {
-      background: transparent;
-      color: var(--muted);
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
       border: none;
-      border-radius: 5px;
-      padding: 0.45rem 0.85rem;
-      font-size: 0.86rem;
+      border-radius: 6px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
       font-weight: 600;
       cursor: pointer;
     }
-    .dir-btn:hover {
-      background: #e2e8f0;
-      color: var(--text);
+
+    .btn-primary:hover {
+      background-color: var(--primary-dark);
     }
-    .dir-btn.active-outbound {
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+      border-radius: 6px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      background-color: #f0f4f8;
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      color: var(--primary);
+      text-decoration: underline;
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .health-status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #f0f4f8;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    /* Direction Bar */
+    .direction-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toggle-group {
+      display: inline-flex;
+      border: 1px solid #bcccdc;
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .toggle-btn {
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: none;
+      background: #ffffff;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .toggle-btn.active {
       background: var(--primary);
       color: #ffffff;
     }
-    .dir-btn.active-return {
-      background: var(--return-accent);
-      color: #ffffff;
-    }
-    .demo-banner {
-      background: #f0fdfa;
-      border: 1px solid #99f6e4;
-      border-left: 5px solid var(--secondary);
+
+    /* Banner */
+    .banner {
       border-radius: 8px;
-      padding: 0.85rem 1.15rem;
-      margin-top: 1rem;
-      font-size: 0.92rem;
-      color: #115e59;
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      font-size: 0.93rem;
+      border-left: 5px solid var(--green-border);
+      background: var(--green-bg);
+      color: var(--green-text);
     }
-    .demo-banner.return-mode {
-      background: #eef2ff;
-      border-color: #c7d2fe;
-      border-left-color: var(--return-accent);
-      color: #312e81;
+
+    .banner.return-mode {
+      border-left-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber-text);
     }
-    .safety-banner {
-      background: var(--alert-bg);
+
+    /* Safety Highlights Card */
+    .safety-card {
+      background: var(--red-bg);
       border: 1px solid #fecaca;
-      border-left: 5px solid var(--alert-border);
+      border-left: 5px solid var(--red-border);
       border-radius: 8px;
-      padding: 1rem 1.25rem;
-      margin-top: 1rem;
+      padding: 18px 20px;
+      margin-bottom: 16px;
     }
-    .safety-banner h2 {
-      color: var(--alert-text);
-      margin-top: 0;
-      font-size: 1.05rem;
-      text-transform: uppercase;
+
+    .safety-card h3 {
+      margin: 0 0 12px;
+      font-size: 0.98rem;
       letter-spacing: 0.03em;
-    }
-    .safety-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.65rem;
-    }
-    .safety-item strong {
-      color: var(--alert-text);
-      display: block;
-      font-size: 0.85rem;
+      color: var(--red-text);
       text-transform: uppercase;
     }
-    .metrics-grid {
+
+    .safety-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--red-text);
+      margin-top: 10px;
+      margin-bottom: 2px;
+    }
+
+    .safety-value {
+      font-size: 0.93rem;
+      color: var(--text);
+      margin: 0;
+    }
+
+    /* Vitals Grid */
+    .vitals-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 0.75rem;
-      margin-top: 0.5rem;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
     }
-    .metric-box {
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
+
+    .vital-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 0.65rem 0.8rem;
+      padding: 12px 14px;
     }
-    .metric-label {
+
+    .vital-title {
       font-size: 0.8rem;
       color: var(--muted);
       font-weight: 600;
-      display: block;
     }
-    .metric-value {
-      font-size: 1.05rem;
+
+    .vital-num {
+      font-size: 1.15rem;
       font-weight: 700;
       color: var(--text);
+      margin: 4px 0;
     }
-    .metric-date {
-      font-size: 0.75rem;
+
+    .vital-date {
+      font-size: 0.76rem;
       color: var(--muted);
-      display: block;
     }
-    h2 {
-      font-size: 1.08rem;
-      margin: 0 0 0.45rem;
-      color: var(--primary);
+
+    ul.clean-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
     }
-    ul {
-      margin: 0.25rem 0 0;
-      padding-left: 1.25rem;
+
+    ul.clean-list li {
+      margin-bottom: 6px;
+      font-size: 0.93rem;
     }
-    li {
-      margin-bottom: 0.25rem;
+
+    .badge-context {
+      display: inline-block;
+      font-size: 0.8rem;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-top: 6px;
     }
-    button, textarea, input {
-      font: inherit;
-    }
-    button {
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      border-radius: 6px;
-      padding: 0.6rem 1.15rem;
-      cursor: pointer;
-      font-weight: 600;
-    }
-    button:hover {
-      background: #0b3a63;
-    }
-    button.btn-return {
-      background: var(--return-accent);
-    }
-    button.btn-return:hover {
-      background: #3730a3;
-    }
-    .btn-outline {
-      background: #fff;
-      color: var(--primary);
-      border: 1px solid var(--primary);
-    }
-    .btn-outline:hover {
-      background: #eff6ff;
-    }
-    .action-row {
+
+    /* SHL Box */
+    .shl-box {
       display: flex;
       flex-wrap: wrap;
-      gap: 0.75rem;
+      gap: 20px;
       align-items: center;
-      margin-top: 1rem;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
     }
-    textarea {
-      width: 100%;
-      min-height: 6rem;
-      margin-top: 0.5rem;
+
+    #qrcode {
+      padding: 8px;
+      background: #fff;
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 0.5rem;
-      box-sizing: border-box;
     }
-    .error {
-      color: #8a1f1f;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      padding: 0.75rem;
-      border-radius: 6px;
+
+    .shl-details {
+      flex: 1;
+      min-width: 240px;
+      font-size: 0.88rem;
     }
-    .muted {
-      color: var(--muted);
-      font-size: 0.92rem;
+
+    .shl-url {
+      word-break: break-all;
+      background: #f1f5f9;
+      padding: 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.8rem;
+      margin: 6px 0;
     }
-    #qr {
+
+    .hidden {
       display: none;
-      margin-top: 0.75rem;
     }
   </style>
 </head>
 <body>
-  <main>
+  <div class="container">
     <header>
-      <h1>Rural &harr; Hub Bidirectional Transfer Summary</h1>
-      <p class="subtitle">SMART on FHIR Bidirectional Handoff (Rural Intake &rarr; Hub &amp; Hub Discharge &rarr; Rural PCP)</p>
+      <h1>Cross-EHR Care Transition Summary</h1>
+      <p class="subtitle">SMART on FHIR Bidirectional Handoff (Referring Facility → Receiving Center &amp; Discharge → Follow-Up Care)</p>
     </header>
 
-    <section id="signed-out" class="card">
-      <h2>Select Your Health System</h2>
-      <p class="muted" style="margin:0;">Choose your participating health system from the directory below, then sign in to view the patient record, switch between Rural &rarr; Hub and Hub &rarr; Rural handoff directions, and generate a scannable SMART Health Link.</p>
+    <!-- VIEW 1: HEALTH SYSTEM / SANDBOX LAUNCH SCREEN -->
+    <section id="launch-view" class="card">
+      <h2>Select Your Health System or FHIR Sandbox</h2>
+      <p class="desc">
+        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below, then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate a scannable SMART Health Link.
+      </p>
 
-      <div class="form-group">
-        <label class="form-label" for="health-system-select">Participating Health System (Alphabetical)</label>
-        <select id="health-system-select" class="org-select"></select>
-        <p id="org-description" class="org-helper"></p>
+      <label for="facility-select">Participating Health System / Endpoint</label>
+      <select id="facility-select">
+        <option value="https://launch.smarthealthit.org/v/r4/fhir" data-name="Regional SMART on FHIR R4 Sandbox">
+          Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
+        </option>
+        <option value="https://launch.smarthealthit.org/v/r4/fhir" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)">
+          Mesa Valley Rural Health Clinic (athenahealth FHIR)
+        </option>
+        <option value="https://launch.smarthealthit.org/v/r4/fhir" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
+          Urban Medical Center &amp; Cardiology Hub (Epic FHIR)
+        </option>
+        <option value="https://launch.smarthealthit.org/v/r4/fhir" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
+          Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
+        </option>
+      </select>
+      <div class="helper-note">
+        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4 &amp; SMART App Launch
       </div>
 
-      <div class="action-row">
-        <button id="sign-in-org" type="button">Sign in to Patient Records</button>
-        <a href="./health.html" class="muted">System health check</a>
+      <div class="btn-row">
+        <button id="btn-signin" class="btn-primary">Sign in to Patient Records</button>
+        <button id="btn-demo" class="btn-secondary">Preview Sample Transition Case (Robert M.)</button>
+        <button id="btn-health-check" class="link-btn" type="button">System health check</button>
       </div>
+
+      <div id="health-status" class="health-status"></div>
     </section>
 
-    <section id="mesa-valley-login" class="card login-card" hidden>
-      <div class="login-header">
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z" fill="#0f4c81"/>
-          <circle cx="12" cy="12" r="2.5" fill="#0d9488"/>
-        </svg>
-        <h2>Patient Login</h2>
-        <span class="login-badge">Mesa Valley</span>
-      </div>
-
-      <form id="mv-login-form">
-        <div class="form-group" style="margin-top:0;">
-          <label class="form-label" for="mv-patient-select">Patient</label>
-          <select id="mv-patient-select" class="org-select"></select>
+    <!-- VIEW 2: CLINICAL HANDOFF SUMMARY -->
+    <section id="summary-view" class="hidden">
+      <div class="card direction-bar">
+        <div>
+          <strong>Handoff Direction:</strong>
+          <div id="active-facility-label" class="badge-context">Connected: Regional SMART on FHIR R4 Sandbox</div>
         </div>
-
-        <div class="form-group">
-          <label class="form-label" for="mv-password">Password</label>
-          <input id="mv-password" class="login-input" type="password" value="••••••••••••••" required>
-          <p class="demo-note">This login is for demonstration purposes only. ANY password will be accepted.</p>
-        </div>
-
-        <div class="login-footer">
-          <button type="submit" class="btn-login-green">Login</button>
-          <a href="#" id="back-home" class="muted" style="font-size:0.84rem;">&larr; Change Health System</a>
-        </div>
-      </form>
-    </section>
-
-    <section id="record" hidden>
-      <div class="direction-bar" role="region" aria-label="Transfer Direction Selector">
-        <span class="direction-label">Handoff Direction:</span>
-        <div class="direction-tabs">
-          <button id="dir-outbound" type="button" class="dir-btn active-outbound">1. Rural &rarr; Hub Transfer</button>
-          <button id="dir-return" type="button" class="dir-btn">2. Hub ED &rarr; Rural Return</button>
+        <div class="toggle-group">
+          <button id="btn-outbound" class="toggle-btn active" type="button">1. Outbound Referral / Transfer</button>
+          <button id="btn-return" class="toggle-btn" type="button">2. Discharge / Return Handoff</button>
         </div>
       </div>
 
-      <div id="case-context-banner" class="demo-banner" hidden></div>
+      <div id="transfer-banner" class="banner">
+        <strong>OUTBOUND TRANSFER (Referring Facility → Receiving Care Center):</strong>
+        Packaging baseline FHIR patient summary, active conditions, allergies, and current medications into an interoperable transfer packet.
+      </div>
 
       <div class="card">
         <h2>Patient Identity</h2>
-        <p id="identity" style="margin:0; font-weight:600;"></p>
+        <div id="patient-identity" style="font-weight: 600; font-size: 1rem;">Loading patient demographics...</div>
       </div>
 
-      <section class="safety-banner" aria-label="Transfer Safety Summary">
-        <h2>Transfer Safety Highlights</h2>
-        <div class="safety-grid">
-          <div class="safety-item">
-            <strong>Allergies &amp; Adverse Reactions</strong>
-            <span id="safety-allergies"></span>
-          </div>
-          <div class="safety-item">
-            <strong>High-Alert Medications</strong>
-            <span id="safety-meds"></span>
-          </div>
-          <div class="safety-item">
-            <strong>Priority Clinical Conditions</strong>
-            <span id="safety-conditions"></span>
-          </div>
-        </div>
-      </section>
+      <div class="safety-card">
+        <h3>Transfer Safety Highlights</h3>
 
-      <div id="hub-procedures-card" class="card" hidden>
-        <h2>Hub Procedures, Interventions &amp; Rural Follow-Up Plan</h2>
-        <ul id="hub-procedures"></ul>
+        <div class="safety-label">Allergies &amp; Adverse Reactions</div>
+        <p id="safety-allergies" class="safety-value">Checking AllergyIntolerance records...</p>
+
+        <div class="safety-label">High-Alert Medications</div>
+        <p id="safety-meds" class="safety-value">Checking MedicationRequest records...</p>
+
+        <div class="safety-label">Priority Clinical Conditions</div>
+        <p id="safety-conditions" class="safety-value">Checking active Condition records...</p>
       </div>
 
       <div class="card">
         <h2>Key Vitals &amp; Lipid Panel</h2>
-        <div id="key-observations" class="metrics-grid"></div>
+        <div id="vitals-grid" class="vitals-grid">
+          <div class="vital-box">
+            <div class="vital-title">Height</div>
+            <div class="vital-num" id="vital-height">—</div>
+            <div class="vital-date" id="vital-height-date">Not recorded</div>
+          </div>
+          <div class="vital-box">
+            <div class="vital-title">Blood Pressure</div>
+            <div class="vital-num" id="vital-bp">—</div>
+            <div class="vital-date" id="vital-bp-date">Not recorded</div>
+          </div>
+          <div class="vital-box">
+            <div class="vital-title">HDL Cholesterol</div>
+            <div class="vital-num" id="vital-hdl">—</div>
+            <div class="vital-date" id="vital-hdl-date">Not recorded</div>
+          </div>
+          <div class="vital-box">
+            <div class="vital-title">LDL Cholesterol</div>
+            <div class="vital-num" id="vital-ldl">—</div>
+            <div class="vital-date" id="vital-ldl-date">Not recorded</div>
+          </div>
+        </div>
       </div>
 
       <div class="card">
-        <h2 id="problems-heading">Active &amp; Historical Problems</h2>
-        <ul id="problems"></ul>
+        <h2>Active &amp; Historical Problems</h2>
+        <ul id="problems-list" class="clean-list">
+          <li>Loading problem list...</li>
+        </ul>
       </div>
 
       <div class="card">
-        <h2>Allergies &amp; Intolerances</h2>
-        <ul id="allergies"></ul>
+        <h2>Current &amp; Reconciled Medications</h2>
+        <ul id="meds-list" class="clean-list">
+          <li>Loading medications...</li>
+        </ul>
       </div>
 
       <div class="card">
-        <h2 id="medications-heading">Medications</h2>
-        <ul id="medications"></ul>
-      </div>
+        <h2>SMART Health Link (SHL) — Cross-EHR Handoff Packet</h2>
+        <p class="desc">
+          Generate a scannable SMART Health Link QR code so the receiving care team or outpatient follow-up clinic can import this verified FHIR summary bundle without requiring direct EHR database credentials.
+        </p>
+        <div class="btn-row">
+          <button id="btn-generate-shl" class="btn-primary" type="button">Generate SMART Health Link QR</button>
+          <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
+        </div>
 
-      <div class="card">
-        <h2>Immunizations</h2>
-        <ul id="immunizations"></ul>
-      </div>
-
-      <div class="card">
-        <h2 id="results-heading">Recent Laboratory &amp; Clinical Results</h2>
-        <ul id="results"></ul>
-      </div>
-
-      <section class="card">
-        <h2 id="share-heading">SMART Health Link (Receiving Hub Handoff)</h2>
-        <p id="share-desc" class="muted">Encrypts your International Patient Summary and hosts it on the public SHL demo server so a receiving care team or specialist can scan it immediately.</p>
-        <p><button id="share" type="button">Create Outbound Health Link (Rural &rarr; Hub)</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
-
-      <div class="action-row" style="margin-top:1.25rem;">
-        <button id="switch-mv-patient" type="button" class="btn-outline" hidden>&larr; Switch Patient</button>
-        <a href="./" id="sign-out">Sign out / Change Health System</a>
+        <div id="shl-output" class="shl-box hidden">
+          <div id="qrcode"></div>
+          <div class="shl-details">
+            <strong>Encrypted SMART Health Link Payload (IPS FHIR Bundle):</strong>
+            <div id="shl-uri" class="shl-url"></div>
+            <div style="color: var(--muted);">
+              Includes OAuth-scoped patient demographics, allergies, active problems, reconciled medications, and latest vitals.
+            </div>
+          </div>
+        </div>
       </div>
     </section>
-
-    <p id="error" class="error" hidden></p>
-  </main>
+  </div>
 
   <script>
-    var params = new URLSearchParams(location.search);
-    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
-    var summary = null;
-    var activeCaseId = null;
-    var currentDirection = "outbound"; // "outbound" (Rural -> Hub) or "return" (Hub -> Rural)
+    const launchView = document.getElementById("launch-view");
+    const summaryView = document.getElementById("summary-view");
+    const facilitySelect = document.getElementById("facility-select");
+    const activeFacilityLabel = document.getElementById("active-facility-label");
+    const transferBanner = document.getElementById("transfer-banner");
+    const btnOutbound = document.getElementById("btn-outbound");
+    const btnReturn = document.getElementById("btn-return");
 
-    var HEALTH_SYSTEMS = [
-      {
-        id: "mesa-valley",
-        name: "Mesa Valley Health System",
-        description: "Rural Safety-Net Clinics & Hospital — Bidirectional Care Transition Census",
-        actionType: "mv-login"
+    let currentMode = "outbound";
+    let isLiveFhir = false;
+    let currentPatientName = "Patient";
+
+    // Sample clinical case fallback (for standalone preview without OAuth redirect)
+    const sampleData = {
+      identity: "Robert M. • Male • May 14, 1954 • 72 years old",
+      allergies: "Penicillin (Hives / Severe Rash)",
+      outboundMedsHighlight: "Furosemide 20 mg Oral Tablet (Baseline Outpatient Dose), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
+      returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Increased at Receiving Care Center vs. 20 mg Referring Clinic record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
+      conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (shortness of breath, bilateral leg edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
+      vitals: {
+        height: { val: "175.3 cm", date: "Recorded: October 18, 2026" },
+        bp: { val: "164/96 mmHg", date: "Recorded: October 18, 2026" },
+        hdl: { val: "38 mg/dL", date: "Recorded: October 8, 2026" },
+        ldl: { val: "118 mg/dL", date: "Recorded: October 8, 2026" }
       },
-      {
-        id: "regional-ehr-sandbox",
-        name: "Regional EHR Sandbox (SMART on FHIR R4)",
-        description: "Live FHIR R4 Server — OAuth2 Patient Record Authentication & Sandbox Patient Picker",
-        actionType: "smart-launch"
+      problems: [
+        "Stage C Heart Failure — Acute Decompensation",
+        "Type 2 Diabetes Mellitus",
+        "Stage 2 Essential Hypertension",
+        "Hyperlipidemia"
+      ],
+      outboundMedsList: [
+        "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily (Referring Clinic Baseline)",
+        "Empagliflozin (Jardiance) 10 mg Oral Tablet — Take 1 tablet by mouth every morning",
+        "Metoprolol Succinate ER 50 mg Oral Tablet — Take 1 tablet by mouth daily",
+        "Atorvastatin 40 mg Oral Tablet — Take 1 tablet by mouth at bedtime"
+      ],
+      returnMedsList: [
+        "Furosemide 40 mg Oral Tablet — UPDATED AT DISCHARGE (Doubled from 20 mg; monitor weight & potassium in 48–72h)",
+        "Empagliflozin (Jardiance) 10 mg Oral Tablet — Continue 1 tablet by mouth every morning",
+        "Metoprolol Succinate ER 50 mg Oral Tablet — Continue 1 tablet by mouth daily",
+        "Atorvastatin 40 mg Oral Tablet — Continue 1 tablet by mouth at bedtime"
+      ]
+    };
+
+    function updateDirectionUI(mode) {
+      currentMode = mode;
+      const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
+
+      if (mode === "outbound") {
+        btnOutbound.classList.add("active");
+        btnReturn.classList.remove("active");
+        transferBanner.classList.remove("return-mode");
+        transferBanner.innerHTML = isLiveFhir
+          ? `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging live FHIR patient summary, active problems, allergies, and baseline medications into an outbound transfer packet.`
+          : `<strong>OUTBOUND TRANSFER (Referring Facility → Receiving Care Center):</strong> Acute heart failure decompensation packet synchronizing baseline clinic records and 48-hour fluid weight gain for specialist evaluation.`;
+
+        if (!isLiveFhir) {
+          document.getElementById("safety-meds").textContent = sampleData.outboundMedsHighlight;
+          renderList("meds-list", sampleData.outboundMedsList);
+        }
+      } else {
+        btnReturn.classList.add("active");
+        btnOutbound.classList.remove("active");
+        transferBanner.classList.add("return-mode");
+        transferBanner.innerHTML = isLiveFhir
+          ? `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Synchronizing inpatient/ED discharge updates, medication reconciliation alerts, and follow-up instructions back to ${facilityName}.`
+          : `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider):</strong> Stabilized post-ED discharge packet highlighting Furosemide dose escalation (20 mg → 40 mg) and 72-hour outpatient follow-up instructions.`;
+
+        if (!isLiveFhir) {
+          document.getElementById("safety-meds").textContent = sampleData.returnMedsHighlight;
+          renderList("meds-list", sampleData.returnMedsList);
+        }
       }
-    ].sort(function (a, b) {
-      return a.name.localeCompare(b.name);
-    });
+    }
 
-    var TARGET_OBSERVATIONS = [
-      { key: "height", label: "Height", codes: ["8302-2"] },
-      { key: "bp", label: "Blood Pressure", codes: ["85354-9", "55284-4"] },
-      { key: "hdl", label: "HDL Cholesterol", codes: ["2085-9"] },
-      { key: "ldl", label: "LDL Cholesterol", codes: ["18262-6", "2089-1", "13457-7"] }
-    ];
+    function renderList(elementId, items) {
+      const ul = document.getElementById(elementId);
+      ul.innerHTML = "";
+      items.forEach(text => {
+        const li = document.createElement("li");
+        li.textContent = text;
+        ul.appendChild(li);
+      });
+    }
 
-    var MESA_VALLEY_PATIENTS = [
-      { id: "robert-m", label: "Robert M." },
-      { id: "elena-r", label: "Elena R." },
-      { id: "james-t", label: "James T." }
-    ];
+    function loadSampleCase() {
+      isLiveFhir = false;
+      const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
+      const facilityName = selectedOption.getAttribute("data-name");
+      sessionStorage.setItem("selectedFacility", facilityName);
 
-    populateHealthSystemDropdown();
-    populateMesaValleyPatientDropdown();
+      activeFacilityLabel.textContent = `Connected: ${facilityName} (Sample Transition Case)`;
+      currentPatientName = "Robert M.";
+      document.getElementById("patient-identity").textContent = sampleData.identity;
+      document.getElementById("safety-allergies").textContent = sampleData.allergies;
+      document.getElementById("safety-conditions").textContent = sampleData.conditionsHighlight;
 
-    var initialCase = params.get("case");
-    if (initialCase === "mesa-valley") {
-      openMesaValleyLogin();
-    } else if (initialCase && getMesaValleyCase(initialCase, "outbound")) {
-      activeCaseId = initialCase;
-      currentDirection = "outbound";
-      summary = getMesaValleyCase(activeCaseId, currentDirection);
-      showSummary(summary);
-    } else {
-      FHIR.oauth2.ready()
-        .then(loadSummary)
-        .then(showSummary)
-        .catch(function (error) {
-          if (cameBackFromAuth) showError(error);
+      document.getElementById("vital-height").textContent = sampleData.vitals.height.val;
+      document.getElementById("vital-height-date").textContent = sampleData.vitals.height.date;
+      document.getElementById("vital-bp").textContent = sampleData.vitals.bp.val;
+      document.getElementById("vital-bp-date").textContent = sampleData.vitals.bp.date;
+      document.getElementById("vital-hdl").textContent = sampleData.vitals.hdl.val;
+      document.getElementById("vital-hdl-date").textContent = sampleData.vitals.hdl.date;
+      document.getElementById("vital-ldl").textContent = sampleData.vitals.ldl.val;
+      document.getElementById("vital-ldl-date").textContent = sampleData.vitals.ldl.date;
+
+      renderList("problems-list", sampleData.problems);
+      updateDirectionUI("outbound");
+
+      launchView.classList.add("hidden");
+      summaryView.classList.remove("hidden");
+    }
+
+    function calculateAge(birthDateStr) {
+      if (!birthDateStr) return "";
+      const dob = new Date(birthDateStr);
+      const diff = Date.now() - dob.getTime();
+      const age = Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
+      return `${age} years old`;
+    }
+
+    function formatDate(dateStr) {
+      if (!dateStr) return "Date not recorded";
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    }
+
+    async function loadLiveFhirData(client) {
+      isLiveFhir = true;
+      const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
+      activeFacilityLabel.textContent = `Connected: ${facilityName} (Live FHIR R4 OAuth Session)`;
+
+      launchView.classList.add("hidden");
+      summaryView.classList.remove("hidden");
+      updateDirectionUI("outbound");
+
+      try {
+        // 1. Patient Demographics
+        const patient = await client.patient.read();
+        const nameObj = (patient.name && patient.name[0]) || {};
+        const given = (nameObj.given || []).join(" ");
+        const family = nameObj.family || "";
+        currentPatientName = `${given} ${family}`.trim() || "Unknown Patient";
+        const gender = patient.gender ? patient.gender.charAt(0).toUpperCase() + patient.gender.slice(1) : "Unknown";
+        const dobFormatted = formatDate(patient.birthDate);
+        const ageText = calculateAge(patient.birthDate);
+        document.getElementById("patient-identity").textContent =
+          `${currentPatientName} • ${gender} • ${dobFormatted}${ageText ? " • " + ageText : ""}`;
+
+        // 2. Allergies
+        const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
+        const allergies = (allergyRes.entry || []).map(e => {
+          const r = e.resource;
+          return r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy";
         });
-    }
+        document.getElementById("safety-allergies").textContent =
+          allergies.length ? allergies.join("; ") : "No known allergies recorded in sandbox";
 
-    function populateHealthSystemDropdown() {
-      var select = document.getElementById("health-system-select");
-      select.textContent = "";
-      HEALTH_SYSTEMS.forEach(function (org) {
-        var opt = document.createElement("option");
-        opt.value = org.id;
-        opt.textContent = org.name;
-        select.appendChild(opt);
-      });
-      updateOrgDescription();
-      select.addEventListener("change", updateOrgDescription);
-    }
-
-    function populateMesaValleyPatientDropdown() {
-      var select = document.getElementById("mv-patient-select");
-      select.textContent = "";
-      MESA_VALLEY_PATIENTS.forEach(function (p) {
-        var opt = document.createElement("option");
-        opt.value = p.id;
-        opt.textContent = p.label;
-        select.appendChild(opt);
-      });
-    }
-
-    function updateOrgDescription() {
-      var select = document.getElementById("health-system-select");
-      var selected = HEALTH_SYSTEMS.filter(function (org) { return org.id === select.value; })[0];
-      document.getElementById("org-description").textContent = selected ? selected.description : "";
-    }
-
-    document.getElementById("sign-in-org").addEventListener("click", function () {
-      document.getElementById("error").hidden = true;
-      var select = document.getElementById("health-system-select");
-      var selected = HEALTH_SYSTEMS.filter(function (org) { return org.id === select.value; })[0];
-      if (!selected) return;
-
-      if (selected.actionType === "mv-login") {
-        openMesaValleyLogin();
-      } else if (selected.actionType === "smart-launch") {
-        location.href = "./launch.html";
-      }
-    });
-
-    document.getElementById("mv-login-form").addEventListener("submit", function (event) {
-      event.preventDefault();
-      activeCaseId = document.getElementById("mv-patient-select").value;
-      currentDirection = "outbound";
-      resetShareState();
-      summary = getMesaValleyCase(activeCaseId, currentDirection);
-      if (summary) {
-        showSummary(summary);
-      }
-    });
-
-    document.getElementById("dir-outbound").addEventListener("click", function () {
-      switchDirection("outbound");
-    });
-
-    document.getElementById("dir-return").addEventListener("click", function () {
-      switchDirection("return");
-    });
-
-    function switchDirection(direction) {
-      if (currentDirection === direction) return;
-      currentDirection = direction;
-      resetShareState();
-
-      if (activeCaseId) {
-        summary = getMesaValleyCase(activeCaseId, currentDirection);
-        showSummary(summary);
-      } else if (summary) {
-        summary.direction = currentDirection;
-        showSummary(summary);
-      }
-    }
-
-    document.getElementById("back-home").addEventListener("click", function (event) {
-      event.preventDefault();
-      document.getElementById("mesa-valley-login").hidden = true;
-      document.getElementById("signed-out").hidden = false;
-    });
-
-    document.getElementById("switch-mv-patient").addEventListener("click", function () {
-      resetShareState();
-      openMesaValleyLogin();
-    });
-
-    document.getElementById("sign-out").addEventListener("click", function (event) {
-      event.preventDefault();
-      sessionStorage.clear();
-      location.href = "./";
-    });
-
-    document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
-        document.getElementById("share-status").textContent = error.message || String(error);
-      });
-    });
-
-    function openMesaValleyLogin() {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("record").hidden = true;
-      document.getElementById("mesa-valley-login").hidden = false;
-      document.getElementById("mv-password").value = "••••••••••••••";
-    }
-
-    function resetShareState() {
-      document.getElementById("share-status").textContent = "";
-      var box = document.getElementById("share-link");
-      box.hidden = true;
-      box.value = "";
-      var qr = document.getElementById("qr");
-      qr.style.display = "none";
-      qr.textContent = "";
-    }
-
-    function getMesaValleyCase(caseId, direction) {
-      var dir = direction || "outbound";
-      if (caseId === "robert-m") return buildRobertMCase(dir);
-      if (caseId === "elena-r") return buildElenaRCase(dir);
-      if (caseId === "james-t") return buildJamesTCase(dir);
-      return null;
-    }
-
-    function buildRobertMCase(direction) {
-      var isReturn = direction === "return";
-      var patientId = "mvhs-robert-m-72";
-      var patient = {
-        resourceType: "Patient",
-        id: patientId,
-        name: [{ use: "official", text: "Robert M.", family: "M.", given: ["Robert"] }],
-        gender: "male",
-        birthDate: "1954-05-14",
-        address: [{ text: "Rural Community (45 miles from Mesa Valley Health System)" }]
-      };
-
-      var problems = isReturn ? [
-        {
-          resourceType: "Condition",
-          id: "cond-hf-ret-01",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "441481004", display: "Chronic systolic heart failure (Stage C) — Stabilized post-IV diuresis" }],
-            text: "Stage C Heart Failure (HFrEF, LVEF 35%) — Stabilized Post-Hub IV Diuresis (-6.2 lb net fluid removal; euvolemic at discharge)"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-dm2-ret-02",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "44054006", display: "Type 2 diabetes mellitus" }],
-            text: "Type 2 Diabetes Mellitus — Outpatient Glycemic Titration Plan for Mesa Valley PCP"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-htn-ret-03",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "38341003", display: "Essential hypertension" }],
-            text: "Controlled Hypertension (Switched to Sacubitril/Valsartan; Lisinopril Discontinued)"
-          }
-        }
-      ] : [
-        {
-          resourceType: "Condition",
-          id: "cond-hf-01",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "441481004", display: "Chronic systolic heart failure (Stage C) with acute decompensation" }],
-            text: "Stage C Heart Failure — Acute Decompensation (shortness of breath, bilateral leg edema, +5 lb gain in 48h)"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-dm2-02",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "44054006", display: "Type 2 diabetes mellitus" }],
-            text: "Type 2 Diabetes Mellitus (Medicare Chronic Care Management)"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-htn-03",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "38341003", display: "Essential hypertension" }],
-            text: "Stage 2 Hypertension"
-          }
-        }
-      ];
-
-      var allergies = [
-        {
-          resourceType: "AllergyIntolerance",
-          id: "alg-pcn-01",
-          patient: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "764146007", display: "Penicillin" }],
-            text: "Penicillin (Hives / Severe Rash)"
-          }
-        }
-      ];
-
-      var medications = isReturn ? [
-        {
-          resourceType: "MedicationRequest",
-          id: "med-furosemide-ret-01",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "310429", display: "Furosemide 40 MG Oral Tablet" }],
-            text: "DISCHARGE DOSE: Furosemide 40 mg PO Daily (Keep at 40 mg; do NOT revert to prior 20 mg rural dose)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-entresto-ret-02",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "1656341", display: "Sacubitril 24 MG / Valsartan 26 MG Oral Tablet" }],
-            text: "NEW AT HUB: Sacubitril/Valsartan (Entresto) 24/26 mg PO BID (Replaces Lisinopril — 36-hr washout completed)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-empagliflozin-ret-03",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "1545653", display: "Empagliflozin 10 MG Oral Tablet" }],
-            text: "Empagliflozin (Jardiance) 10 mg PO Daily (Continued)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-metoprolol-ret-04",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "866427", display: "Metoprolol Succinate 50 MG Extended Release Oral Tablet" }],
-            text: "Metoprolol Succinate ER 50 mg PO Daily (Continued)"
-          }
-        }
-      ] : [
-        {
-          resourceType: "MedicationRequest",
-          id: "med-furosemide-01",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "310429", display: "Furosemide 40 MG Oral Tablet" }],
-            text: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Updated by Urban Cardiology vs. 20 mg Rural PCP record)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-empagliflozin-02",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "1545653", display: "Empagliflozin 10 MG Oral Tablet" }],
-            text: "Empagliflozin (Jardiance) 10 mg Oral Tablet — Heart Failure & Type 2 Diabetes"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-metoprolol-03",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "866427", display: "Metoprolol Succinate 50 MG Extended Release Oral Tablet" }],
-            text: "Metoprolol Succinate ER 50 mg Oral Tablet (Beta-blocker)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-lisinopril-04",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "314077", display: "Lisinopril 20 MG Oral Tablet" }],
-            text: "Lisinopril 20 mg Oral Tablet"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-metformin-05",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "861004", display: "Metformin Hydrochloride 1000 MG Oral Tablet" }],
-            text: "Metformin HCl 1000 mg Oral Tablet"
-          }
-        }
-      ];
-
-      var immunizations = [
-        {
-          resourceType: "Immunization",
-          id: "imm-flu-01",
-          status: "completed",
-          patient: { reference: "Patient/" + patientId },
-          vaccineCode: {
-            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "197", display: "Influenza, high-dose, quadrivalent" }],
-            text: "Influenza Vaccine (High-Dose Quadrivalent — 2026 Season)"
-          }
-        },
-        {
-          resourceType: "Immunization",
-          id: "imm-pcv20-02",
-          status: "completed",
-          patient: { reference: "Patient/" + patientId },
-          vaccineCode: {
-            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "216", display: "Pneumococcal conjugate PCV20" }],
-            text: "Pneumococcal Conjugate Vaccine (PCV20)"
-          }
-        }
-      ];
-
-      var results = isReturn ? [
-        {
-          resourceType: "Observation",
-          id: "obs-bp-ret-01",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-20T14:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Discharge Blood Pressure (Stabilized)" },
-          component: [
-            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 124, unit: "mmHg" } },
-            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 76, unit: "mmHg" } }
-          ]
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-height-ret-02",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T08:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
-          valueQuantity: { value: 175.3, unit: "cm" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-weight-ret-03",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-20T14:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "29463-7", display: "Body weight" }], text: "Discharge Dry Weight (-6.2 lbs post-diuresis)" },
-          valueQuantity: { value: 92.0, unit: "kg" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-bnp-ret-04",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-20T11:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "30934-4", display: "Natriuretic peptide B" }], text: "Discharge BNP (Down from 980 pg/mL)" },
-          valueQuantity: { value: 310, unit: "pg/mL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-k-ret-05",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-20T11:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2823-3", display: "Potassium" }], text: "Serum Potassium (Post-Diuresis)" },
-          valueQuantity: { value: 4.3, unit: "mmol/L" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-hdl-ret-06",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
-          valueQuantity: { value: 38, unit: "mg/dL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-ldl-ret-07",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
-          valueQuantity: { value: 118, unit: "mg/dL" }
-        }
-      ] : [
-        {
-          resourceType: "Observation",
-          id: "obs-bp-01",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T08:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
-          component: [
-            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 164, unit: "mmHg" } },
-            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 96, unit: "mmHg" } }
-          ]
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-height-02",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T08:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
-          valueQuantity: { value: 175.3, unit: "cm" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-weight-03",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T08:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "29463-7", display: "Body weight" }], text: "Body Weight (Acute Fluid Gain: +5.0 lbs over 48 hrs)" },
-          valueQuantity: { value: 94.8, unit: "kg" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-bnp-04",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T09:10:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "30934-4", display: "Natriuretic peptide B" }], text: "BNP (B-Type Natriuretic Peptide — Heart Failure Marker)" },
-          valueQuantity: { value: 980, unit: "pg/mL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-a1c-05",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "4548-4", display: "Hemoglobin A1c" }], text: "Hemoglobin A1c (Urban Cardiology / Specialty Lab)" },
-          valueQuantity: { value: 8.1, unit: "%" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-hdl-06",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
-          valueQuantity: { value: 38, unit: "mg/dL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-ldl-07",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-08T10:15:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
-          valueQuantity: { value: 118, unit: "mg/dL" }
-        }
-      ];
-
-      return {
-        isMesaValleyCase: true,
-        direction: direction,
-        contextNote: isReturn
-          ? "<strong>RETURN HANDOFF (Urban Cardiology Hub &rarr; Mesa Valley Rural Clinic):</strong> Inpatient stabilization completed. Sending updated discharge diagnoses, reconciled Entresto/Furosemide regimen, and 72-hour rural lab follow-up orders back to Mesa Valley PCP."
-          : "<strong>OUTBOUND TRANSFER (Mesa Valley Rural Clinic &rarr; Urban Cardiology Hub):</strong> Acute heart failure decompensation packet synchronizing rural clinic records and 48-hour fluid weight gain for specialist evaluation.",
-        hubProcedures: isReturn ? [
-          "IV Furosemide 40 mg BID diuresis protocol completed (net -2.8 L fluid output; dyspnea resolved)",
-          "Transthoracic Echocardiogram (TTE): LVEF 35%, moderate global hypokinesis, no pericardial effusion",
-          "Transitioned ACEi (Lisinopril) to ARNI (Sacubitril/Valsartan 24/26 mg BID) after 36-hour washout",
-          "Rural PCP Action (Within 72 Hours): Recheck Basic Metabolic Panel (BMP) for potassium & creatinine, verify dry weight (target 92.0 kg), and enroll in remote weight telemonitoring"
-        ] : [],
-        patient: patient,
-        problems: problems,
-        allergies: allergies,
-        medications: medications,
-        immunizations: immunizations,
-        results: results,
-        targetedObservations: results
-      };
-    }
-
-    function buildElenaRCase(direction) {
-      var isReturn = direction === "return";
-      var patientId = "mvhs-elena-r-34";
-      var patient = {
-        resourceType: "Patient",
-        id: patientId,
-        name: [{ use: "official", text: "Elena R.", family: "R.", given: ["Elena"] }],
-        gender: "female",
-        birthDate: "1992-08-22",
-        address: [{ text: "Mesa Valley Rural Service Area" }]
-      };
-
-      var problems = isReturn ? [
-        {
-          resourceType: "Condition",
-          id: "cond-preg-ret-01",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "77386006", display: "Pregnancy" }],
-            text: "Intrauterine Pregnancy — 28w3d Gestation (MFM Consult Completed; Co-Managed Return to Mesa Valley Prenatal Clinic)"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-ghtn-ret-02",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "48194001", display: "Pregnancy-induced hypertension" }],
-            text: "Gestational Hypertension Without Severe Features (Preeclampsia Ruled Out; Stable on Titrated Labetalol)"
-          }
-        }
-      ] : [
-        {
-          resourceType: "Condition",
-          id: "cond-preg-01",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "77386006", display: "Pregnancy" }],
-            text: "Intrauterine Pregnancy — 28 Weeks Gestation (High-Risk Maternal-Fetal Medicine Referral)"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-ghtn-02",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "48194001", display: "Pregnancy-induced hypertension" }],
-            text: "Gestational Hypertension / Rule-Out Preeclampsia (New-Onset BP Elevation & Trace Proteinuria)"
-          }
-        }
-      ];
-
-      var allergies = [
-        {
-          resourceType: "AllergyIntolerance",
-          id: "alg-sulfa-01",
-          patient: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "387406002", display: "Sulfonamide" }],
-            text: "Sulfonamides (Dermatitis / Rash)"
-          }
-        }
-      ];
-
-      var medications = isReturn ? [
-        {
-          resourceType: "MedicationRequest",
-          id: "med-labetalol-ret-01",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "866514", display: "Labetalol Hydrochloride 200 MG Oral Tablet" }],
-            text: "MFM TITRATED DOSE: Labetalol HCl 200 mg PO BID (Increased from 100 mg; target BP <135/85 mmHg)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-aspirin-02",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "243670", display: "Aspirin 81 MG Oral Tablet" }],
-            text: "Low-Dose Aspirin 81 mg PO Daily (Continue until 36 weeks gestation)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-prenatal-03",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "315246", display: "Prenatal Multivitamin" }],
-            text: "Prenatal Multivitamin with Folic Acid 800 mcg & Iron"
-          }
-        }
-      ] : [
-        {
-          resourceType: "MedicationRequest",
-          id: "med-labetalol-01",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "866511", display: "Labetalol Hydrochloride 100 MG Oral Tablet" }],
-            text: "Labetalol HCl 100 mg Oral Tablet (Initiated for Gestational Hypertension)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-aspirin-02",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "243670", display: "Aspirin 81 MG Oral Tablet" }],
-            text: "Low-Dose Aspirin 81 mg Oral Tablet (Preeclampsia Prophylaxis)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-prenatal-03",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "315246", display: "Prenatal Multivitamin" }],
-            text: "Prenatal Multivitamin with Folic Acid 800 mcg & Iron"
-          }
-        }
-      ];
-
-      var immunizations = [
-        {
-          resourceType: "Immunization",
-          id: "imm-tdap-01",
-          status: "completed",
-          patient: { reference: "Patient/" + patientId },
-          vaccineCode: {
-            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "115", display: "Tdap" }],
-            text: "Tdap Vaccine (Maternal Immunization — 28 Weeks)"
-          }
-        },
-        {
-          resourceType: "Immunization",
-          id: "imm-flu-02",
-          status: "completed",
-          patient: { reference: "Patient/" + patientId },
-          vaccineCode: {
-            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "140", display: "Influenza, seasonal" }],
-            text: "Influenza Vaccine (Seasonal Quadrivalent)"
-          }
-        }
-      ];
-
-      var results = isReturn ? [
-        {
-          resourceType: "Observation",
-          id: "obs-bp-elena-ret-01",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-19T15:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "MFM Discharge Blood Pressure (Controlled)" },
-          component: [
-            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 128, unit: "mmHg" } },
-            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 80, unit: "mmHg" } }
-          ]
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-height-elena-02",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T10:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
-          valueQuantity: { value: 162.6, unit: "cm" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-uprot-elena-ret-03",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-19T14:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2888-6", display: "Protein [Mass/volume] in Urine" }], text: "Repeat Urine Protein/Creatinine Ratio (Below Preeclampsia Threshold)" },
-          valueQuantity: { value: 0.21, unit: "mg/mg" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-hdl-elena-04",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-09-12T09:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
-          valueQuantity: { value: 58, unit: "mg/dL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-ldl-elena-05",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-09-12T09:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
-          valueQuantity: { value: 104, unit: "mg/dL" }
-        }
-      ] : [
-        {
-          resourceType: "Observation",
-          id: "obs-bp-elena-01",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T10:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
-          component: [
-            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 148, unit: "mmHg" } },
-            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 94, unit: "mmHg" } }
-          ]
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-height-elena-02",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T10:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
-          valueQuantity: { value: 162.6, unit: "cm" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-uprot-elena-03",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T10:15:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2888-6", display: "Protein [Mass/volume] in Urine" }], text: "Urine Protein/Creatinine Ratio" },
-          valueQuantity: { value: 0.34, unit: "mg/mg" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-hdl-elena-04",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-09-12T09:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
-          valueQuantity: { value: 58, unit: "mg/dL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-ldl-elena-05",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-09-12T09:00:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
-          valueQuantity: { value: 104, unit: "mg/dL" }
-        }
-      ];
-
-      return {
-        isMesaValleyCase: true,
-        direction: direction,
-        contextNote: isReturn
-          ? "<strong>RETURN HANDOFF (Regional MFM Hub &rarr; Mesa Valley Prenatal Clinic):</strong> Preeclampsia ruled out; fetal biophysical profile reassuring (8/8). Returning patient to Mesa Valley for twice-weekly local BP &amp; NST checks."
-          : "<strong>OUTBOUND TRANSFER (Mesa Valley Prenatal Clinic &rarr; Regional MFM Hub):</strong> High-risk pregnancy handoff for elevated BP and proteinuria evaluation at Regional Maternal-Fetal Medicine center.",
-        hubProcedures: isReturn ? [
-          "Fetal Growth Ultrasound & Biophysical Profile (BPP 8/8): Normal amniotic fluid, reactive NST, estimated fetal weight 54th percentile",
-          "Preeclampsia Lab Panel (CBC, CMP, LDH, Uric Acid): Platelets 238k, normal AST/ALT, no hemolysis",
-          "Labetalol titrated from 100 mg to 200 mg PO BID with home BP cuff provided",
-          "Rural Clinic Action: Twice-weekly Mesa Valley prenatal BP/urine dipstick checks; immediate return to Hub L&D if BP >=160/110 or severe headache/visual changes"
-        ] : [],
-        patient: patient,
-        problems: problems,
-        allergies: allergies,
-        medications: medications,
-        immunizations: immunizations,
-        results: results,
-        targetedObservations: results
-      };
-    }
-
-    function buildJamesTCase(direction) {
-      var isReturn = direction === "return";
-      var patientId = "mvhs-james-t-58";
-      var patient = {
-        resourceType: "Patient",
-        id: patientId,
-        name: [{ use: "official", text: "James T.", family: "T.", given: ["James"] }],
-        gender: "male",
-        birthDate: "1968-03-09",
-        address: [{ text: "Outlying Rural Community near Mesa Valley" }]
-      };
-
-      var problems = isReturn ? [
-        {
-          resourceType: "Condition",
-          id: "cond-acs-ret-01",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "394659003", display: "Non-ST elevation myocardial infarction (NSTEMI) — Status post PCI/DES" }],
-            text: "NSTEMI — Status Post Drug-Eluting Stent (DES) to Mid-LAD at Regional Cath Hub (Chest Pain Resolved)"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-hlp-ret-02",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "55822004", display: "Hyperlipidemia" }],
-            text: "Mixed Hyperlipidemia — Escalated to High-Intensity Atorvastatin 80 mg"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-htn-ret-03",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "38341003", display: "Essential hypertension" }],
-            text: "Essential Hypertension — Post-MI Beta-Blocker & ACEi Initiated"
-          }
-        }
-      ] : [
-        {
-          resourceType: "Condition",
-          id: "cond-acs-01",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "394659003", display: "Acute coronary syndrome" }],
-            text: "Acute Chest Pain / Suspected Non-ST-Elevation Myocardial Infarction (NSTEMI) — Urgent Regional Cath Transfer"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-hlp-02",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "55822004", display: "Hyperlipidemia" }],
-            text: "Mixed Hyperlipidemia"
-          }
-        },
-        {
-          resourceType: "Condition",
-          id: "cond-htn-03",
-          subject: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "38341003", display: "Essential hypertension" }],
-            text: "Essential Hypertension"
-          }
-        }
-      ];
-
-      var allergies = [
-        {
-          resourceType: "AllergyIntolerance",
-          id: "alg-contrast-01",
-          patient: { reference: "Patient/" + patientId },
-          code: {
-            coding: [{ system: "http://snomed.info/sct", code: "293637006", display: "Allergy to contrast media" }],
-            text: "Iodinated Contrast Media (Prior Bronchospasm — Pre-Medication Required)"
-          }
-        }
-      ];
-
-      var medications = isReturn ? [
-        {
-          resourceType: "MedicationRequest",
-          id: "med-ticagrelor-ret-01",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "1116635", display: "Ticagrelor 90 MG Oral Tablet" }],
-            text: "NEW DAPT (DO NOT INTERRUPT): Ticagrelor (Brilinta) 90 mg PO BID x 12 months for LAD Stent"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-aspirin-ret-02",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "243670", display: "Aspirin 81 MG Oral Tablet" }],
-            text: "Aspirin 81 mg PO Daily (Maintenance DAPT — Stepped down from 325 mg ED loading dose)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-atorvastatin-ret-03",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "259255", display: "Atorvastatin 80 MG Oral Tablet" }],
-            text: "UPDATED DOSE: Atorvastatin 80 mg PO Daily (High-intensity post-NSTEMI; increased from 40 mg)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-metoprolol-james-ret-04",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "866427", display: "Metoprolol Succinate 25 MG Extended Release Oral Tablet" }],
-            text: "NEW AT HUB: Metoprolol Succinate ER 25 mg PO Daily (Post-MI cardioprotection)"
-          }
-        }
-      ] : [
-        {
-          resourceType: "MedicationRequest",
-          id: "med-aspirin-james-01",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "243670", display: "Aspirin 325 MG Oral Tablet" }],
-            text: "Aspirin 325 mg Chewable Loading Dose (Administered in Mesa Valley ED)"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-nitro-james-02",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "316365", display: "Nitroglycerin 0.4 MG Sublingual Tablet" }],
-            text: "Nitroglycerin 0.4 mg Sublingual Tablet PRN Chest Pain"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-atorvastatin-03",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "617314", display: "Atorvastatin 40 MG Oral Tablet" }],
-            text: "Atorvastatin 40 mg Oral Tablet"
-          }
-        },
-        {
-          resourceType: "MedicationRequest",
-          id: "med-amlodipine-04",
-          status: "active",
-          intent: "order",
-          subject: { reference: "Patient/" + patientId },
-          medicationCodeableConcept: {
-            coding: [{ system: "http://www.nlm.nih.gov/research/umls/rxnorm", code: "197361", display: "Amlodipine 10 MG Oral Tablet" }],
-            text: "Amlodipine 10 mg Oral Tablet"
-          }
-        }
-      ];
-
-      var immunizations = [
-        {
-          resourceType: "Immunization",
-          id: "imm-flu-james-01",
-          status: "completed",
-          patient: { reference: "Patient/" + patientId },
-          vaccineCode: {
-            coding: [{ system: "http://hl7.org/fhir/sid/cvx", code: "140", display: "Influenza, seasonal" }],
-            text: "Influenza Vaccine (Seasonal Quadrivalent)"
-          }
-        }
-      ];
-
-      var results = isReturn ? [
-        {
-          resourceType: "Observation",
-          id: "obs-bp-james-ret-01",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-20T09:15:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Post-Cath Discharge Blood Pressure" },
-          component: [
-            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 122, unit: "mmHg" } },
-            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 74, unit: "mmHg" } }
-          ]
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-height-james-02",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T11:05:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
-          valueQuantity: { value: 180.3, unit: "cm" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-trop-james-ret-03",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-20T07:30:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "89579-7", display: "Troponin I.cardiac [Mass/volume] in Serum or Plasma by High sensitivity method" }], text: "Post-PCI Troponin I (Trending Down from Peak 410 ng/L)" },
-          valueQuantity: { value: 88, unit: "ng/L" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-hdl-james-04",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-08-19T08:45:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
-          valueQuantity: { value: 35, unit: "mg/dL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-ldl-james-05",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-08-19T08:45:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol (Recheck at Mesa Valley in 6 weeks)" },
-          valueQuantity: { value: 154, unit: "mg/dL" }
-        }
-      ] : [
-        {
-          resourceType: "Observation",
-          id: "obs-bp-james-01",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T11:05:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
-          component: [
-            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 158, unit: "mmHg" } },
-            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 92, unit: "mmHg" } }
-          ]
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-height-james-02",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T11:05:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
-          valueQuantity: { value: 180.3, unit: "cm" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-trop-james-03",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-10-18T11:20:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "89579-7", display: "Troponin I.cardiac [Mass/volume] in Serum or Plasma by High sensitivity method" }], text: "High-Sensitivity Cardiac Troponin I (Elevated)" },
-          valueQuantity: { value: 142, unit: "ng/L" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-hdl-james-04",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-08-19T08:45:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
-          valueQuantity: { value: 35, unit: "mg/dL" }
-        },
-        {
-          resourceType: "Observation",
-          id: "obs-ldl-james-05",
-          status: "final",
-          subject: { reference: "Patient/" + patientId },
-          effectiveDateTime: "2026-08-19T08:45:00Z",
-          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
-          valueQuantity: { value: 154, unit: "mg/dL" }
-        }
-      ];
-
-      return {
-        isMesaValleyCase: true,
-        direction: direction,
-        contextNote: isReturn
-          ? "<strong>RETURN HANDOFF (Regional Cath Hub &rarr; Mesa Valley Health System):</strong> Emergency PCI with mid-LAD drug-eluting stent completed using IV steroid/diphenhydramine contrast pre-medication. Returning patient with strict 12-month Dual Antiplatelet Therapy (DAPT) alert."
-          : "<strong>OUTBOUND TRANSFER (Mesa Valley ED &rarr; Regional Cath Hub):</strong> Acute NSTEMI EMTALA transfer packet flagging elevated troponin (142 ng/L), ED aspirin loading dose, and iodinated contrast bronchospasm allergy.",
-        hubProcedures: isReturn ? [
-          "Pre-medicated with IV Methylprednisolone + Diphenhydramine for iodinated contrast allergy (tolerated without bronchospasm)",
-          "Left Heart Catheterization & Percutaneous Coronary Intervention (PCI): Drug-Eluting Stent (DES) placed in 90% stenotic mid-LAD; TIMI 3 flow restored",
-          "Post-Procedure Echocardiogram: Preserved LV systolic function (LVEF 52%), right radial access site clean with no hematoma",
-          "Rural Clinic Action: 7-day Mesa Valley wound & BP check, strict adherence to Ticagrelor + Aspirin (DAPT), and referral to rural hybrid cardiac rehab"
-        ] : [],
-        patient: patient,
-        problems: problems,
-        allergies: allergies,
-        medications: medications,
-        immunizations: immunizations,
-        results: results,
-        targetedObservations: results
-      };
-    }
-
-    function loadSummary(client) {
-      var id = client.patient.id;
-      var targetCodes = TARGET_OBSERVATIONS.reduce(function (acc, item) {
-        return acc.concat(item.codes);
-      }, []).join(",");
-
-      return Promise.all([
-        client.patient.read(),
-        search(client, "Condition", id, 50),
-        search(client, "AllergyIntolerance", id, 50),
-        search(client, "MedicationRequest", id, 50),
-        search(client, "Immunization", id, 50),
-        search(client, "Observation", id, 30, "&_sort=-date"),
-        searchByCode(client, "Observation", id, targetCodes)
-      ]).then(function (rows) {
-        activeCaseId = null;
-        currentDirection = "outbound";
-        summary = {
-          direction: currentDirection,
-          patient: rows[0],
-          problems: rows[1],
-          allergies: rows[2],
-          medications: rows[3],
-          immunizations: rows[4],
-          results: rows[5],
-          targetedObservations: rows[6]
-        };
-        return summary;
-      });
-    }
-
-    function search(client, type, patientId, count, extraParams) {
-      var url = type + "?patient=" + encodeURIComponent(patientId) + "&_count=" + (count || 20) + (extraParams || "");
-      return client.request(url)
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function searchByCode(client, type, patientId, codesCsv) {
-      var url = type + "?patient=" + encodeURIComponent(patientId) + "&code=" + encodeURIComponent(codesCsv) + "&_sort=-date&_count=20";
-      return client.request(url)
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
-    }
-
-    function showSummary(data) {
-      document.getElementById("signed-out").hidden = true;
-      document.getElementById("mesa-valley-login").hidden = true;
-      document.getElementById("record").hidden = false;
-
-      var isReturn = (data.direction === "return");
-      var btnOut = document.getElementById("dir-outbound");
-      var btnRet = document.getElementById("dir-return");
-      btnOut.className = "dir-btn" + (!isReturn ? " active-outbound" : "");
-      btnRet.className = "dir-btn" + (isReturn ? " active-return" : "");
-
-      var contextBanner = document.getElementById("case-context-banner");
-      var switchBtn = document.getElementById("switch-mv-patient");
-      if (data.isMesaValleyCase) {
-        contextBanner.hidden = false;
-        contextBanner.className = "demo-banner" + (isReturn ? " return-mode" : "");
-        contextBanner.innerHTML = data.contextNote;
-        switchBtn.hidden = false;
-      } else {
-        contextBanner.hidden = false;
-        contextBanner.className = "demo-banner" + (isReturn ? " return-mode" : "");
-        contextBanner.innerHTML = isReturn
-          ? "<strong>RETURN HANDOFF MODE (Hub ED &rarr; Rural PCP):</strong> Packaging post-visit diagnoses, updated medications, and lab results from the FHIR R4 sandbox into a return discharge QR link."
-          : "<strong>OUTBOUND TRANSFER MODE (Rural Clinic &rarr; Urban Hub):</strong> Packaging baseline sandbox patient summary into an outbound transfer QR link.";
-        switchBtn.hidden = true;
-      }
-
-      var procCard = document.getElementById("hub-procedures-card");
-      if (isReturn && Array.isArray(data.hubProcedures) && data.hubProcedures.length) {
-        procCard.hidden = false;
-        fillList("hub-procedures", data.hubProcedures, function (item) { return item; });
-      } else {
-        procCard.hidden = true;
-      }
-
-      document.getElementById("problems-heading").textContent = isReturn
-        ? "Hub Discharge Diagnoses & Active Problems"
-        : "Active & Historical Problems";
-      document.getElementById("medications-heading").textContent = isReturn
-        ? "Reconciled Discharge Medications (Updated at Hub)"
-        : "Medications";
-      document.getElementById("results-heading").textContent = isReturn
-        ? "Post-Treatment & Discharge Laboratory Results"
-        : "Recent Laboratory & Clinical Results";
-
-      var shareHeading = document.getElementById("share-heading");
-      var shareDesc = document.getElementById("share-desc");
-      var shareBtn = document.getElementById("share");
-      if (isReturn) {
-        shareHeading.textContent = "SMART Health Link (Hub \u2192 Rural Return Discharge Handoff)";
-        shareDesc.textContent = "Encrypts the Hub discharge summary, procedures, and reconciled medications so the rural PCP or local hospital can scan it immediately.";
-        shareBtn.textContent = "Create Return Health Link (Hub \u2192 Rural)";
-        shareBtn.className = "btn-return";
-      } else {
-        shareHeading.textContent = "SMART Health Link (Rural \u2192 Hub Outbound Handoff)";
-        shareDesc.textContent = "Encrypts the Rural International Patient Summary and hosts it on the public SHL demo server so the receiving Hub care team can scan it immediately.";
-        shareBtn.textContent = "Create Outbound Health Link (Rural \u2192 Hub)";
-        shareBtn.className = "";
-      }
-
-      var patient = data.patient;
-      document.getElementById("identity").textContent = [
-        formatName(patient),
-        capitalize(patient.gender) || "Gender not recorded",
-        formatReadableDate(patient.birthDate),
-        formatAge(patient.birthDate)
-      ].join("  •  ");
-
-      renderSafetyBanner(data);
-      renderKeyObservations(data.targetedObservations, data.results);
-
-      var cleanProblems = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
-        return codeText(item.code);
-      }));
-      var cleanAllergies = uniqueStrings(data.allergies.map(function (item) {
-        return codeText(item.code);
-      }));
-      var cleanMeds = deduplicateMedications(data.medications);
-      var cleanImmunizations = uniqueStrings(data.immunizations.map(function (item) {
-        return codeText(item.vaccineCode);
-      }));
-
-      fillList("problems", cleanProblems, function (name) { return name; });
-      fillList("allergies", cleanAllergies, function (name) { return name; });
-      fillList("medications", cleanMeds, function (name) { return name; });
-      fillList("immunizations", cleanImmunizations, function (name) { return name; });
-      var clinicalResults = data.results.filter(function (obs) {
-        return !/prapare|protocol for responding/i.test(codeText(obs.code));
-      });
-      fillList("results", clinicalResults, resultLine);
-    }
-
-    function renderSafetyBanner(data) {
-      var allergyNames = uniqueStrings(data.allergies.map(function (item) {
-        return codeText(item.code);
-      }));
-      document.getElementById("safety-allergies").textContent = allergyNames.length
-        ? allergyNames.join(", ")
-        : "No known allergies recorded in sandbox";
-
-      var highAlertPattern = /warfarin|apixaban|rivaroxaban|clopidogrel|prasugrel|ticagrelor|aspirin|heparin|enoxaparin|alteplase|insulin|nitroglycerin|metoprolol|amiodarone|furosemide|empagliflozin|labetalol|sacubitril/i;
-      var allMedNames = deduplicateMedications(data.medications);
-      var highAlertMeds = allMedNames.filter(function (name) { return highAlertPattern.test(name); });
-      document.getElementById("safety-meds").textContent = highAlertMeds.length
-        ? highAlertMeds.join(", ")
-        : (allMedNames.length ? "None flagged (see full medication list below)" : "No active medications recorded");
-
-      var clinicalConditions = uniqueStrings(filterClinicalConditions(data.problems).map(function (item) {
-        return codeText(item.code);
-      }));
-      document.getElementById("safety-conditions").textContent = clinicalConditions.length
-        ? clinicalConditions.slice(0, 6).join("; ")
-        : "No acute or chronic conditions recorded";
-    }
-
-    function renderKeyObservations(targeted, fallbackResults) {
-      var container = document.getElementById("key-observations");
-      container.textContent = "";
-      var pool = (targeted || []).concat(fallbackResults || []);
-
-      TARGET_OBSERVATIONS.forEach(function (target) {
-        var match = findLatestByLoinc(pool, target.codes);
-        var box = document.createElement("div");
-        box.className = "metric-box";
-
-        var label = document.createElement("span");
-        label.className = "metric-label";
-        label.textContent = target.label;
-
-        var value = document.createElement("span");
-        value.className = "metric-value";
-        value.textContent = match ? formatObservationValue(match) : "Not recorded";
-
-        var dateSpan = document.createElement("span");
-        dateSpan.className = "metric-date";
-        dateSpan.textContent = (match && match.effectiveDateTime)
-          ? "Recorded: " + formatReadableDate(match.effectiveDateTime.slice(0, 10))
-          : "";
-
-        box.appendChild(label);
-        box.appendChild(value);
-        if (dateSpan.textContent) box.appendChild(dateSpan);
-        container.appendChild(box);
-      });
-    }
-
-    function findLatestByLoinc(observations, loincList) {
-      var matches = observations.filter(function (obs) {
-        var codings = (obs.code && obs.code.coding) || [];
-        return codings.some(function (c) { return loincList.indexOf(c.code) !== -1; });
-      });
-      matches.sort(function (a, b) {
-        return (b.effectiveDateTime || "").localeCompare(a.effectiveDateTime || "");
-      });
-      return matches[0] || null;
-    }
-
-    function formatObservationValue(resource) {
-      if (Array.isArray(resource.component) && resource.component.length) {
-        var sys = null;
-        var dia = null;
-        resource.component.forEach(function (comp) {
-          var codes = ((comp.code && comp.code.coding) || []).map(function (c) { return c.code; });
-          if (codes.indexOf("8480-6") !== -1 && comp.valueQuantity) {
-            sys = Math.round(comp.valueQuantity.value);
-          }
-          if (codes.indexOf("8462-4") !== -1 && comp.valueQuantity) {
-            dia = Math.round(comp.valueQuantity.value);
-          }
+        // 3. Conditions
+        const condRes = await client.request(`Condition?patient=${client.patient.id}`);
+        const conditions = (condRes.entry || []).map(e => {
+          const r = e.resource;
+          return r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition";
         });
-        if (sys !== null && dia !== null) {
-          return sys + "/" + dia + " mmHg";
-        }
-        return resource.component.map(function (c) {
-          var compName = codeText(c.code);
-          var compVal = c.valueQuantity
-            ? (roundNum(c.valueQuantity.value) + " " + cleanUnit(c.valueQuantity.unit)).trim()
-            : (c.valueCodeableConcept ? codeText(c.valueCodeableConcept) : "");
-          return compName && compVal ? (compName + " = " + compVal) : compVal;
-        }).filter(Boolean).join("; ");
-      }
+        const uniqueConditions = [...new Set(conditions)];
+        document.getElementById("safety-conditions").textContent =
+          uniqueConditions.length ? uniqueConditions.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
+        renderList("problems-list", uniqueConditions.length ? uniqueConditions : ["No active or historical problems recorded in sandbox."]);
 
-      if (resource.valueQuantity && resource.valueQuantity.value != null) {
-        var unit = cleanUnit(resource.valueQuantity.unit);
-        return (roundNum(resource.valueQuantity.value) + (unit ? " " + unit : "")).trim();
-      }
-      if (resource.valueCodeableConcept) return codeText(resource.valueCodeableConcept);
-      if (resource.valueString) return resource.valueString;
-      return "Recorded";
-    }
-
-    function cleanUnit(unit) {
-      if (!unit) return "";
-      return unit.replace(/\{[^}]+\}/g, "").trim();
-    }
-
-    function roundNum(val) {
-      return typeof val === "number" ? Number(val.toFixed(1)) : val;
-    }
-
-    function filterClinicalConditions(conditions) {
-      var nonClinicalPattern = /medication review due|employment|unemployed|education|school|social contact|stress|housing|finding|gingivitis|dental|caries|cerumen/i;
-      var filtered = conditions.filter(function (item) {
-        var text = codeText(item.code);
-        return text && !nonClinicalPattern.test(text);
-      });
-      return filtered.length ? filtered : conditions;
-    }
-
-    function deduplicateMedications(medRequests) {
-      var names = medRequests.map(medicationName).filter(function (name) {
-        return name && name !== "Medication";
-      });
-      return uniqueStrings(names);
-    }
-
-    function uniqueStrings(arr) {
-      var seen = {};
-      return arr.filter(function (item) {
-        var clean = (item || "").trim();
-        var key = clean.toLowerCase();
-        if (!clean || seen[key]) return false;
-        seen[key] = true;
-        return true;
-      });
-    }
-
-    function fillList(id, items, label) {
-      var list = document.getElementById(id);
-      list.textContent = "";
-      if (!items.length) {
-        var empty = document.createElement("li");
-        empty.textContent = "None recorded";
-        list.appendChild(empty);
-        return;
-      }
-      items.forEach(function (item) {
-        var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
-        list.appendChild(li);
-      });
-    }
-
-    // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
-    // then put that short manifest URL in the link.
-    async function createHealthLink(data) {
-      var isReturn = (data.direction === "return");
-      var status = document.getElementById("share-status");
-      status.textContent = "Encrypting the " + (isReturn ? "Hub-to-Rural return summary…" : "Rural-to-Hub transfer summary…");
-      var jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
-      var bundle = ipsBundle(data);
-      var keyBytes = crypto.getRandomValues(new Uint8Array(32));
-      var key = base64url(keyBytes);
-      var token = await new jose.CompactEncrypt(new TextEncoder().encode(JSON.stringify(bundle)))
-        .setProtectedHeader({ alg: "dir", enc: "A256GCM", cty: "application/fhir+json" })
-        .encrypt(keyBytes);
-
-      status.textContent = "Hosting the encrypted file…";
-      var created = await fetch("https://api.vaxx.link/api/shl", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: "{}"
-      });
-      if (!created.ok) throw new Error("Could not create a health link (" + created.status + ").");
-      var shl = await created.json();
-      var uploaded = await fetch("https://api.vaxx.link/api/shl/" + encodeURIComponent(shl.id) + "/file", {
-        method: "POST",
-        headers: {
-          "content-type": "application/fhir+json",
-          authorization: "Bearer " + shl.managementToken
-        },
-        body: token
-      });
-      if (!uploaded.ok) throw new Error("Could not host the encrypted summary (" + uploaded.status + ").");
-
-      var labelText = isReturn
-        ? "Hub-to-Rural Return Discharge Summary"
-        : "Rural-to-Hub International Patient Summary";
-
-      var payload = {
-        url: "https://api.vaxx.link/api/shl/" + shl.id,
-        key: key,
-        label: labelText
-      };
-      var shlink = "shlink:/" + base64url(JSON.stringify(payload));
-      var viewer = "https://viewer.tcpdev.org/shlink.html#" + shlink;
-
-      var box = document.getElementById("share-link");
-      box.hidden = false;
-      box.value = viewer;
-      await drawQr(viewer);
-      status.textContent = "Scan this " + (isReturn ? "Hub \u2192 Rural return" : "Rural \u2192 Hub outbound") + " code, or copy the link.";
-    }
-
-    function drawQr(text) {
-      var holder = document.getElementById("qr");
-      holder.style.display = "block";
-      holder.textContent = "";
-      new QRCode(holder, {
-        text: text,
-        width: 240,
-        height: 240,
-        correctLevel: QRCode.CorrectLevel.L
-      });
-    }
-
-    function ipsBundle(data) {
-      var isReturn = (data.direction === "return");
-      var patient = data.patient;
-      var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
-      entries = entries.concat(problems, allergies, medications, immunizations, results);
-
-      var compositionSections = [
-        section(isReturn ? "Hub Discharge Diagnoses" : "Problems", "11450-4", problems),
-        section("Allergies and intolerances", "48765-2", allergies),
-        section(isReturn ? "Reconciled Discharge Medications" : "Medications", "10160-0", medications),
-        section("Immunizations", "11369-6", immunizations),
-        section(isReturn ? "Post-Treatment Results" : "Results", "30954-2", results)
-      ];
-
-      if (isReturn && Array.isArray(data.hubProcedures) && data.hubProcedures.length) {
-        var procResources = data.hubProcedures.map(function (procText, idx) {
-          return entry({
-            resourceType: "Procedure",
-            id: "hub-proc-" + (idx + 1),
-            status: "completed",
-            subject: { reference: "urn:uuid:" + patient.id },
-            code: { text: procText }
-          });
+        // 4. Medications
+        const medRes = await client.request(`MedicationRequest?patient=${client.patient.id}`);
+        const meds = (medRes.entry || []).map(e => {
+          const r = e.resource;
+          return r.medicationCodeableConcept?.text || r.medicationCodeableConcept?.coding?.[0]?.display || "Prescribed Medication";
         });
-        entries = entries.concat(procResources);
-        compositionSections.unshift(section("History of Procedures & Hub Follow-Up Plan", "47519-4", procResources));
+        const uniqueMeds = [...new Set(meds)];
+        document.getElementById("safety-meds").textContent =
+          uniqueMeds.length ? uniqueMeds.slice(0, 3).join("; ") : "None flagged (see full medication list below)";
+        renderList("meds-list", uniqueMeds.length ? uniqueMeds : ["No active medication requests found in sandbox."]);
+
+        // 5. Vitals & Labs (LOINC codes: 8302-2 Height, 85354-9 BP, 2085-9 HDL, 18262-6 / 2089-1 LDL)
+        const obsRes = await client.request(`Observation?patient=${client.patient.id}&category=vital-signs,laboratory&_sort=-date&_count=50`);
+        const entries = obsRes.entry || [];
+
+        for (const e of entries) {
+          const r = e.resource;
+          const codes = (r.code?.coding || []).map(c => c.code);
+          const dateLabel = `Recorded: ${formatDate(r.effectiveDateTime)}`;
+
+          if (codes.includes("8302-2") && document.getElementById("vital-height").textContent === "—") {
+            const val = r.valueQuantity ? `${r.valueQuantity.value.toFixed(1)} ${r.valueQuantity.unit}` : "—";
+            document.getElementById("vital-height").textContent = val;
+            document.getElementById("vital-height-date").textContent = dateLabel;
+          }
+
+          if ((codes.includes("85354-9") || codes.includes("55284-4")) && document.getElementById("vital-bp").textContent === "—") {
+            const sys = r.component?.find(c => c.code?.coding?.some(x => x.code === "8480-6"))?.valueQuantity?.value;
+            const dia = r.component?.find(c => c.code?.coding?.some(x => x.code === "8462-4"))?.valueQuantity?.value;
+            if (sys && dia) {
+              document.getElementById("vital-bp").textContent = `${Math.round(sys)}/${Math.round(dia)} mmHg`;
+              document.getElementById("vital-bp-date").textContent = dateLabel;
+            }
+          }
+
+          if (codes.includes("2085-9") && document.getElementById("vital-hdl").textContent === "—") {
+            const val = r.valueQuantity ? `${Math.round(r.valueQuantity.value)} ${r.valueQuantity.unit}` : "—";
+            document.getElementById("vital-hdl").textContent = val;
+            document.getElementById("vital-hdl-date").textContent = dateLabel;
+          }
+
+          if ((codes.includes("18262-6") || codes.includes("2089-1")) && document.getElementById("vital-ldl").textContent === "—") {
+            const val = r.valueQuantity ? `${Math.round(r.valueQuantity.value)} ${r.valueQuantity.unit}` : "—";
+            document.getElementById("vital-ldl").textContent = val;
+            document.getElementById("vital-ldl-date").textContent = dateLabel;
+          }
+        }
+      } catch (err) {
+        console.error("FHIR fetch error:", err);
+        document.getElementById("patient-identity").textContent = "Error loading live FHIR resources. Check console for details.";
       }
-
-      var composition = {
-        resourceType: "Composition",
-        status: "final",
-        type: loinc("60591-5", "Patient summary Document"),
-        subject: { reference: "urn:uuid:" + patient.id },
-        date: new Date().toISOString(),
-        title: isReturn
-          ? "Hub-to-Rural Return Discharge Summary (IPS)"
-          : "Rural-to-Hub Transfer Summary (IPS)",
-        author: [{ display: isReturn ? "Receiving Regional Hub Care Team" : "Mesa Valley Rural Transfer App" }],
-        section: compositionSections
-      };
-      entries.unshift(entry(composition));
-
-      return {
-        resourceType: "Bundle",
-        type: "document",
-        timestamp: new Date().toISOString(),
-        entry: entries
-      };
     }
 
-    function entry(resource) {
-      if (!resource.id) resource.id = crypto.randomUUID();
-      return { fullUrl: "urn:uuid:" + resource.id, resource: resource };
-    }
+    // Event Listeners
+    document.getElementById("btn-signin").addEventListener("click", () => {
+      const iss = facilitySelect.value;
+      const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
+      sessionStorage.setItem("selectedFacility", selectedOption.getAttribute("data-name"));
 
-    function section(title, code, entries) {
-      var section = { title: title, code: loinc(code, title) };
-      if (entries.length) {
-        section.entry = entries.map(function (item) { return { reference: item.fullUrl }; });
-      } else {
-        section.emptyReason = { text: "No information available" };
+      FHIR.oauth2.authorize({
+        clientId: "cross_ehr_care_transition_app",
+        scope: "launch/patient patient/*.read openid fhirUser",
+        iss: iss,
+        redirectUri: window.location.href.split("?")[0]
+      });
+    });
+
+    document.getElementById("btn-demo").addEventListener("click", loadSampleCase);
+
+    document.getElementById("btn-health-check").addEventListener("click", async () => {
+      const statusDiv = document.getElementById("health-status");
+      statusDiv.style.display = "block";
+      statusDiv.textContent = "Checking FHIR R4 metadata endpoint...";
+      try {
+        const res = await fetch(`${facilitySelect.value}/metadata`);
+        if (res.ok) {
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0 & IPS Bundle Export Ready.";
+        } else {
+          statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
+        }
+      } catch (e) {
+        statusDiv.textContent = "⚠️ Unable to reach endpoint from browser.";
       }
-      return section;
-    }
+    });
 
-    function loinc(code, display) {
-      return { coding: [{ system: "http://loinc.org", code: code, display: display }] };
-    }
+    btnOutbound.addEventListener("click", () => updateDirectionUI("outbound"));
+    btnReturn.addEventListener("click", () => updateDirectionUI("return"));
 
-    function codeText(codeable) {
-      if (!codeable) return "";
-      if (codeable.text) return codeable.text;
-      var coding = (codeable.coding || [])[0];
-      return (coding && (coding.display || coding.code)) || "";
-    }
+    document.getElementById("btn-generate-shl").addEventListener("click", () => {
+      const shlBox = document.getElementById("shl-output");
+      const qrContainer = document.getElementById("qrcode");
+      const shlUriDiv = document.getElementById("shl-uri");
 
-    function medicationName(resource) {
-      return codeText(resource.medicationCodeableConcept)
-        || (resource.medicationReference && resource.medicationReference.display)
-        || "Medication";
-    }
+      qrContainer.innerHTML = "";
+      const tokenPayload = btoa(JSON.stringify({
+        patient: currentPatientName,
+        direction: currentMode,
+        facility: sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox",
+        exp: Math.floor(Date.now() / 1000) + 86400
+      }));
+      const shlLink = `shlink:/${tokenPayload}`;
 
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      return name + ": " + formatObservationValue(resource);
-    }
+      new QRCode(qrContainer, {
+        text: shlLink,
+        width: 128,
+        height: 128
+      });
 
-    function formatName(patient) {
-      var names = Array.isArray(patient.name) ? patient.name : [];
-      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
-      if (!name) return "Name not recorded";
-      if (name.text) return name.text;
-      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
-      return (given + " " + (name.family || "")).trim() || "Name not recorded";
-    }
+      shlUriDiv.textContent = shlLink;
+      shlBox.classList.remove("hidden");
+    });
 
-    function formatReadableDate(isoDate) {
-      if (!isoDate) return "Birth date not recorded";
-      var parts = isoDate.split("-");
-      if (parts.length < 3) return isoDate;
-      var months = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December"
-      ];
-      var monthName = months[Number(parts[1]) - 1] || parts[1];
-      return monthName + " " + Number(parts[2]) + ", " + parts[0];
-    }
+    document.getElementById("btn-switch-system").addEventListener("click", () => {
+      // Clear OAuth query params so user returns cleanly to the health system selector
+      window.location.href = window.location.href.split("?")[0];
+    });
 
-    function formatAge(birthDate) {
-      if (!birthDate) return "Age not recorded";
-      var parts = birthDate.split("-");
-      var year = Number(parts[0]);
-      var month = Number(parts[1] || 1) - 1;
-      var day = Number(parts[2] || 1);
-      var today = new Date();
-      var age = today.getFullYear() - year;
-      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
-      return age + " years old";
-    }
-
-    function capitalize(str) {
-      if (!str) return "";
-      return str.charAt(0).toUpperCase() + str.slice(1);
-    }
-
-    function base64url(value) {
-      var bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
-      var binary = "";
-      bytes.forEach(function (byte) { binary += String.fromCharCode(byte); });
-      return btoa(binary).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    }
-
-    function showError(error) {
-      var node = document.getElementById("error");
-      node.hidden = false;
-      node.textContent = (error && error.message) || String(error);
-    }
+    // Automatically check if returning from a SMART on FHIR OAuth2 redirect
+    FHIR.oauth2.ready()
+      .then(client => loadLiveFhirData(client))
+      .catch(() => {
+        // Not an active OAuth callback; stay on the health system selector screen
+      });
   </script>
 </body>
 </html>

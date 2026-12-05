@@ -811,7 +811,7 @@
                 </div>
                 <code id="shl-ips-string" class="shl-raw-code"></code>
                 <div class="btn-row">
-                  <button id="btn-copy-summary-shl" class="btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Copy IPS shlink:/</button>
+                  <button id="btn-copy-summary-shl" class="btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.82rem;">Copy IPS Viewer Link</button>
                 </div>
                 <div id="shl-summary-meta" class="shl-meta"></div>
               </div>
@@ -834,7 +834,7 @@
                 </div>
                 <code id="shl-rx-string" class="shl-raw-code"></code>
                 <div class="btn-row">
-                  <button id="btn-copy-rx-shl" class="btn-rx" type="button">Copy e-Prescription shlink:/</button>
+                  <button id="btn-copy-rx-shl" class="btn-rx" type="button">Copy e-Prescription Viewer Link</button>
                 </div>
                 <div id="shl-rx-meta" class="shl-meta"></div>
               </div>
@@ -867,8 +867,8 @@
     let currentPatientName = "Patient";
     let currentPatientId = "fhir-patient";
     let currentPatientResource = null;
-    let currentSummaryShl = "";
-    let currentRxShl = "";
+    let currentSummaryViewerUrl = "";
+    let currentRxViewerUrl = "";
     let currentLiveAllergies = [];
     let currentLiveConditions = [];
     let currentLiveMeds = [];
@@ -1502,7 +1502,6 @@
       const payloadStr = JSON.stringify(manifestObj);
       const uniqueBucket = `shl_crossehr_${crypto.randomUUID().replace(/-/g, "")}`;
 
-      // Host 1: kvdb.io (CORS-enabled public key-value store with direct GET URL)
       try {
         const kvUrl = `https://kvdb.io/A2x9kLmPqR7vTzNwBcDfGh/${uniqueBucket}`;
         const res1 = await fetch(kvUrl, {
@@ -1516,7 +1515,6 @@
         console.warn("Primary manifest host fallback:", e);
       }
 
-      // Host 2: HAPI FHIR R4 Public Open Server (stores manifest inside a FHIR Binary resource, 100% CORS-open!)
       const binaryResource = {
         resourceType: "Binary",
         contentType: "application/json",
@@ -1537,7 +1535,6 @@
       if (!createdBinary.id) {
         throw new Error("FHIR Binary host did not return a resource ID.");
       }
-      // HAPI FHIR serves the raw decoded JSON directly when requested with Accept: application/json
       return `https://hapi.fhir.org/baseR4/Binary/${createdBinary.id}?_format=json`;
     }
 
@@ -1601,48 +1598,49 @@
               : window.activeMesaValleyPatient.returnMedsList.length)
           : currentLiveMeds.length;
 
-        currentSummaryShl = await encryptAndHostShl(
+        const ipsShl = await encryptAndHostShl(
           ipsBundle,
           `${currentPatientName} — IPS (${directionLabel})`,
           expUnix
         );
-        currentRxShl = await encryptAndHostShl(
+        const rxShl = await encryptAndHostShl(
           rxBundle,
           `${currentPatientName} — e-Prescription (${rxCount} Rx)`,
           expUnix
         );
 
-        const ipsViewerUrl = `https://viewer.tcpdev.org/#${currentSummaryShl}`;
-        const rxViewerUrl = `https://viewer.tcpdev.org/#${currentRxShl}`;
+        currentSummaryViewerUrl = `https://viewer.tcpdev.org/#${ipsShl}`;
+        currentRxViewerUrl = `https://viewer.tcpdev.org/#${rxShl}`;
 
+        // Encode the full https://viewer.tcpdev.org/#shlink:/... URL in the QR code so Samsung/Android Camera opens Chrome directly
         summaryQrContainer.innerHTML = "";
         new QRCode(summaryQrContainer, {
-          text: currentSummaryShl,
-          width: 140,
-          height: 140,
+          text: currentSummaryViewerUrl,
+          width: 148,
+          height: 148,
           colorDark: "#0b4f8a",
           colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.L
         });
-        document.getElementById("link-open-ips").href = ipsViewerUrl;
-        document.getElementById("shl-ips-string").textContent = currentSummaryShl;
-        document.getElementById("shl-summary-meta").textContent = `Expires ${expDateStr} • Scan QR or click link to open in viewer.tcpdev.org`;
+        document.getElementById("link-open-ips").href = currentSummaryViewerUrl;
+        document.getElementById("shl-ips-string").textContent = currentSummaryViewerUrl;
+        document.getElementById("shl-summary-meta").textContent = `Expires ${expDateStr} • Scan QR with phone camera or click link above`;
 
         rxQrContainer.innerHTML = "";
         new QRCode(rxQrContainer, {
-          text: currentRxShl,
-          width: 140,
-          height: 140,
+          text: currentRxViewerUrl,
+          width: 148,
+          height: 148,
           colorDark: "#0f766e",
           colorLight: "#ffffff",
           correctLevel: QRCode.CorrectLevel.L
         });
-        document.getElementById("link-open-rx").href = rxViewerUrl;
-        document.getElementById("shl-rx-string").textContent = currentRxShl;
+        document.getElementById("link-open-rx").href = currentRxViewerUrl;
+        document.getElementById("shl-rx-string").textContent = currentRxViewerUrl;
         document.getElementById("rx-qr-desc").textContent = currentMode === "outbound"
           ? `Baseline outpatient e-Prescription bundle (${rxCount} active medications) for pharmacy verification.`
           : `Reconciled discharge e-Prescription bundle (${rxCount} updated medications) for retail pharmacy dispensing.`;
-        document.getElementById("shl-rx-meta").textContent = `Expires ${expDateStr} • Scan QR or click link to open in viewer.tcpdev.org`;
+        document.getElementById("shl-rx-meta").textContent = `Expires ${expDateStr} • Scan QR with phone camera or click link above`;
 
         statusEl.classList.add("hidden");
         shlBox.classList.remove("hidden");
@@ -1684,7 +1682,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Encrypted shlink:/ QR + Viewer Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — SMART App Launch OAuth 2.0, Mesa Valley Roster, 5-Min HIPAA Auto-Logoff & Encrypted SMART Health Link Viewer QR Codes Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }
@@ -1699,20 +1697,20 @@
     document.getElementById("btn-generate-shl").addEventListener("click", generateDualSmartHealthLinks);
 
     document.getElementById("btn-copy-summary-shl").addEventListener("click", () => {
-      if (!currentSummaryShl) return;
-      navigator.clipboard.writeText(currentSummaryShl).then(() => {
+      if (!currentSummaryViewerUrl) return;
+      navigator.clipboard.writeText(currentSummaryViewerUrl).then(() => {
         const btn = document.getElementById("btn-copy-summary-shl");
         btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy IPS shlink:/"; }, 2000);
+        setTimeout(() => { btn.textContent = "Copy IPS Viewer Link"; }, 2000);
       });
     });
 
     document.getElementById("btn-copy-rx-shl").addEventListener("click", () => {
-      if (!currentRxShl) return;
-      navigator.clipboard.writeText(currentRxShl).then(() => {
+      if (!currentRxViewerUrl) return;
+      navigator.clipboard.writeText(currentRxViewerUrl).then(() => {
         const btn = document.getElementById("btn-copy-rx-shl");
         btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy e-Prescription shlink:/"; }, 2000);
+        setTimeout(() => { btn.textContent = "Copy e-Prescription Viewer Link"; }, 2000);
       });
     });
 

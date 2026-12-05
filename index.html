@@ -127,7 +127,7 @@
     li {
       margin-bottom: 0.25rem;
     }
-    button, textarea {
+    button, textarea, input[type="search"] {
       font: inherit;
     }
     button {
@@ -149,12 +149,63 @@
     .btn-demo:hover {
       background: #0f766e;
     }
+    .btn-outline {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--primary);
+    }
+    .btn-outline:hover {
+      background: #eff6ff;
+    }
     .action-row {
       display: flex;
       flex-wrap: wrap;
       gap: 0.65rem;
       align-items: center;
       margin-top: 0.85rem;
+    }
+    .patient-search {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin: 0.5rem 0 0.9rem;
+      box-sizing: border-box;
+    }
+    .patient-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.9rem 1rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 0.7rem;
+      background: #f8fafc;
+    }
+    .patient-row:last-child {
+      margin-bottom: 0;
+    }
+    .patient-row-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      color: var(--text);
+    }
+    .patient-row-meta {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-left: 0.4rem;
+      vertical-align: middle;
     }
     textarea {
       width: 100%;
@@ -205,9 +256,19 @@
       <p>Sign in with your patient health record to generate an International Patient Summary (IPS), review key vitals and lipid results, and create a scannable SMART Health Link for your receiving care team.</p>
       <div class="action-row">
         <a href="./launch.html" class="btn-link">Sign in to Patient Record</a>
-        <button id="load-mesa-valley" type="button" class="btn-demo">Mesa Valley</button>
+        <button id="open-mesa-valley" type="button" class="btn-demo">Mesa Valley</button>
         <a href="./health.html" class="muted" style="margin-left:0.25rem;">System health check</a>
       </div>
+    </section>
+
+    <section id="mesa-valley-list" class="card" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <h2 style="margin:0;">Mesa Valley Health System — Transfer Patient Directory</h2>
+        <button id="back-home" type="button" class="btn-outline" style="padding:0.35rem 0.75rem; font-size:0.88rem;">&larr; Back</button>
+      </div>
+      <p class="muted" style="margin:0.35rem 0 0.5rem;">Select a patient from the active Mesa Valley rural care transfer census to generate an International Patient Summary (IPS) and SMART Health Link QR code.</p>
+      <input id="patient-filter" class="patient-search" type="search" placeholder="Filter patients by name, condition, or transfer setting...">
+      <div id="patient-directory-rows"></div>
     </section>
 
     <section id="record" hidden>
@@ -275,7 +336,10 @@
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
 
-      <p style="margin-top:1.25rem;"><a href="./" id="sign-out">Sign out</a></p>
+      <div class="action-row" style="margin-top:1.25rem;">
+        <button id="switch-mv-patient" type="button" class="btn-outline" hidden>&larr; Switch Mesa Valley Patient</button>
+        <a href="./" id="sign-out">Sign out</a>
+      </div>
     </section>
 
     <p id="error" class="error" hidden></p>
@@ -293,8 +357,35 @@
       { key: "ldl", label: "LDL Cholesterol", codes: ["18262-6", "2089-1", "13457-7"] }
     ];
 
-    if (params.get("case") === "mesa-valley") {
-      summary = buildMesaValleyRobertCase();
+    var MESA_VALLEY_DIRECTORY = [
+      {
+        id: "robert-m",
+        name: "Robert M.",
+        demographics: "72 yrs • Male • Medicare",
+        setting: "Rural Clinic → Urban Cardiology / Hub ED",
+        reason: "Stage C Heart Failure (acute decompensation, +5 lb gain), Type 2 Diabetes, Hypertension; 45 miles from Mesa Valley"
+      },
+      {
+        id: "elena-r",
+        name: "Elena R.",
+        demographics: "34 yrs • Female • Prenatal Care",
+        setting: "Rural Prenatal Clinic → Regional MFM Center",
+        reason: "High-risk pregnancy (28 wks) with elevated BP & proteinuria requiring Maternal-Fetal Medicine specialist evaluation hours away"
+      },
+      {
+        id: "james-t",
+        name: "James T.",
+        demographics: "58 yrs • Male • Rural Resident",
+        setting: "Mesa Valley ED → Regional Medical Center",
+        reason: "Acute chest tightness & diaphoresis (suspected NSTEMI); lives alone, requires urgent regional cardiac cath transfer"
+      }
+    ];
+
+    var initialCase = params.get("case");
+    if (initialCase === "mesa-valley") {
+      openMesaValleyDirectory();
+    } else if (initialCase && getMesaValleyCase(initialCase)) {
+      summary = getMesaValleyCase(initialCase);
       showSummary(summary);
     } else {
       FHIR.oauth2.ready()
@@ -305,10 +396,23 @@
         });
     }
 
-    document.getElementById("load-mesa-valley").addEventListener("click", function () {
+    document.getElementById("open-mesa-valley").addEventListener("click", function () {
       document.getElementById("error").hidden = true;
-      summary = buildMesaValleyRobertCase();
-      showSummary(summary);
+      openMesaValleyDirectory();
+    });
+
+    document.getElementById("back-home").addEventListener("click", function () {
+      document.getElementById("mesa-valley-list").hidden = true;
+      document.getElementById("signed-out").hidden = false;
+    });
+
+    document.getElementById("switch-mv-patient").addEventListener("click", function () {
+      resetShareState();
+      openMesaValleyDirectory();
+    });
+
+    document.getElementById("patient-filter").addEventListener("input", function (e) {
+      renderDirectoryRows(e.target.value);
     });
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
@@ -323,7 +427,87 @@
       });
     });
 
-    function buildMesaValleyRobertCase() {
+    function openMesaValleyDirectory() {
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("record").hidden = true;
+      document.getElementById("mesa-valley-list").hidden = false;
+      document.getElementById("patient-filter").value = "";
+      renderDirectoryRows("");
+    }
+
+    function renderDirectoryRows(filterText) {
+      var container = document.getElementById("patient-directory-rows");
+      container.textContent = "";
+      var q = (filterText || "").trim().toLowerCase();
+
+      var matches = MESA_VALLEY_DIRECTORY.filter(function (p) {
+        if (!q) return true;
+        return (p.name + " " + p.demographics + " " + p.setting + " " + p.reason).toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (!matches.length) {
+        var empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "No matching patients in Mesa Valley directory.";
+        container.appendChild(empty);
+        return;
+      }
+
+      matches.forEach(function (p) {
+        var row = document.createElement("div");
+        row.className = "patient-row";
+
+        var info = document.createElement("div");
+        var title = document.createElement("div");
+        title.className = "patient-row-title";
+        title.textContent = p.name + " ";
+
+        var badge = document.createElement("span");
+        badge.className = "badge";
+        badge.textContent = p.setting;
+        title.appendChild(badge);
+
+        var meta = document.createElement("div");
+        meta.className = "patient-row-meta";
+        meta.innerHTML = "<strong>" + p.demographics + "</strong> &mdash; " + p.reason;
+
+        info.appendChild(title);
+        info.appendChild(meta);
+
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-demo";
+        btn.textContent = "Select";
+        btn.addEventListener("click", function () {
+          resetShareState();
+          summary = getMesaValleyCase(p.id);
+          showSummary(summary);
+        });
+
+        row.appendChild(info);
+        row.appendChild(btn);
+        container.appendChild(row);
+      });
+    }
+
+    function resetShareState() {
+      document.getElementById("share-status").textContent = "";
+      var box = document.getElementById("share-link");
+      box.hidden = true;
+      box.value = "";
+      var qr = document.getElementById("qr");
+      qr.style.display = "none";
+      qr.textContent = "";
+    }
+
+    function getMesaValleyCase(caseId) {
+      if (caseId === "robert-m") return buildRobertMCase();
+      if (caseId === "elena-r") return buildElenaRCase();
+      if (caseId === "james-t") return buildJamesTCase();
+      return null;
+    }
+
+    function buildRobertMCase() {
       var patientId = "mvhs-robert-m-72";
       var patient = {
         resourceType: "Patient",
@@ -464,19 +648,10 @@
           status: "final",
           subject: { reference: "Patient/" + patientId },
           effectiveDateTime: "2026-10-18T08:30:00Z",
-          code: {
-            coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }],
-            text: "Blood Pressure"
-          },
+          code: { coding: [{ system: "http://loinc.org", code: "85354-9", display: "Blood pressure panel" }], text: "Blood Pressure" },
           component: [
-            {
-              code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" },
-              valueQuantity: { value: 164, unit: "mmHg" }
-            },
-            {
-              code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" },
-              valueQuantity: { value: 96, unit: "mmHg" }
-            }
+            { code: { coding: [{ system: "http://loinc.org", code: "8480-6", display: "Systolic blood pressure" }], text: "Systolic" }, valueQuantity: { value: 164, unit: "mmHg" } },
+            { code: { coding: [{ system: "http://loinc.org", code: "8462-4", display: "Diastolic blood pressure" }], text: "Diastolic" }, valueQuantity: { value: 96, unit: "mmHg" } }
           ]
         },
         {
@@ -485,10 +660,7 @@
           status: "final",
           subject: { reference: "Patient/" + patientId },
           effectiveDateTime: "2026-10-18T08:30:00Z",
-          code: {
-            coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }],
-            text: "Body Height"
-          },
+          code: { coding: [{ system: "http://loinc.org", code: "8302-2", display: "Body height" }], text: "Body Height" },
           valueQuantity: { value: 175.3, unit: "cm" }
         },
         {
@@ -497,10 +669,7 @@
           status: "final",
           subject: { reference: "Patient/" + patientId },
           effectiveDateTime: "2026-10-18T08:30:00Z",
-          code: {
-            coding: [{ system: "http://loinc.org", code: "29463-7", display: "Body weight" }],
-            text: "Body Weight (Acute Fluid Gain: +5.0 lbs over 48 hrs)"
-          },
+          code: { coding: [{ system: "http://loinc.org", code: "29463-7", display: "Body weight" }], text: "Body Weight (Acute Fluid Gain: +5.0 lbs over 48 hrs)" },
           valueQuantity: { value: 94.8, unit: "kg" }
         },
         {
@@ -509,8 +678,50 @@
           status: "final",
           subject: { reference: "Patient/" + patientId },
           effectiveDateTime: "2026-10-18T09:10:00Z",
-          code: {
-            coding: [{ system: "http://loinc.org", code: "30934-4", display: "Natriuretic peptide B [Mass/volume] in Serum or Plasma" }],
-            text: "BNP (B-Type Natriuretic Peptide — Heart Failure Marker)"
-          },
-          valueQuantity: { value: 980, unit: "pg/mL
+          code: { coding: [{ system: "http://loinc.org", code: "30934-4", display: "Natriuretic peptide B" }], text: "BNP (B-Type Natriuretic Peptide — Heart Failure Marker)" },
+          valueQuantity: { value: 980, unit: "pg/mL" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-a1c-05",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-08T10:15:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "4548-4", display: "Hemoglobin A1c" }], text: "Hemoglobin A1c (Urban Cardiology / Specialty Lab)" },
+          valueQuantity: { value: 8.1, unit: "%" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-hdl-06",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-08T10:15:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "2085-9", display: "HDL Cholesterol" }], text: "HDL Cholesterol" },
+          valueQuantity: { value: 38, unit: "mg/dL" }
+        },
+        {
+          resourceType: "Observation",
+          id: "obs-ldl-07",
+          status: "final",
+          subject: { reference: "Patient/" + patientId },
+          effectiveDateTime: "2026-10-08T10:15:00Z",
+          code: { coding: [{ system: "http://loinc.org", code: "18262-6", display: "LDL Cholesterol" }], text: "LDL Cholesterol" },
+          valueQuantity: { value: 118, unit: "mg/dL" }
+        }
+      ];
+
+      return {
+        isMesaValleyCase: true,
+        contextNote: "<strong>Mesa Valley Health System (MVHS) Transfer Summary:</strong> Rural-to-hub emergency care transition packet synchronizing records across Mesa Valley Rural Clinic, Urban Cardiology (110+ miles away), and Receiving Hub ED.",
+        patient: patient,
+        problems: problems,
+        allergies: allergies,
+        medications: medications,
+        immunizations: immunizations,
+        results: results,
+        targetedObservations: results
+      };
+    }
+
+    function buildElenaRCase() {
+      var patientId = "mvhs-elena-r-3

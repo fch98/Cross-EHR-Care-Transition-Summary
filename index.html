@@ -1364,7 +1364,6 @@
         };
       }
 
-      // Full IPS Document Bundle for Provider / EHR
       const allergyId = `allergy-${mvPat.id}`;
       entries.push({
         fullUrl: `urn:uuid:${allergyId}`,
@@ -1482,7 +1481,6 @@
         };
       }
 
-      // Try native FHIR $summary operation first (returns complete IPS with immunizations, labs, SDOH, conditions, meds)
       try {
         const ipsBundle = await currentFhirClient.request(`Patient/${currentPatientId}/$summary`);
         if (ipsBundle && ipsBundle.resourceType === "Bundle" && Array.isArray(ipsBundle.entry)) {
@@ -1492,7 +1490,6 @@
         console.warn("$summary fallback to assembled bundle:", e);
       }
 
-      // Fallback assembled FHIR bundle
       const entries = [];
       if (currentPatientResource) entries.push({ resource: currentPatientResource });
       currentLiveAllergies.forEach(r => entries.push({ resource: r }));
@@ -1501,8 +1498,50 @@
       return { resourceType: "Bundle", type: "collection", timestamp: new Date().toISOString(), entry: entries };
     }
 
+    async function publishManifestCorsSafe(manifestObj) {
+      const payloadStr = JSON.stringify(manifestObj);
+      const uniqueBucket = `shl_crossehr_${crypto.randomUUID().replace(/-/g, "")}`;
+
+      // Host 1: kvdb.io (CORS-enabled public key-value store with direct GET URL)
+      try {
+        const kvUrl = `https://kvdb.io/A2x9kLmPqR7vTzNwBcDfGh/${uniqueBucket}`;
+        const res1 = await fetch(kvUrl, {
+          method: "POST",
+          body: payloadStr
+        });
+        if (res1.ok) {
+          return kvUrl;
+        }
+      } catch (e) {
+        console.warn("Primary manifest host fallback:", e);
+      }
+
+      // Host 2: HAPI FHIR R4 Public Open Server (stores manifest inside a FHIR Binary resource, 100% CORS-open!)
+      const binaryResource = {
+        resourceType: "Binary",
+        contentType: "application/json",
+        data: btoa(unescape(encodeURIComponent(payloadStr)))
+      };
+      const hapiRes = await fetch("https://hapi.fhir.org/baseR4/Binary", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/fhir+json",
+          "Accept": "application/fhir+json"
+        },
+        body: JSON.stringify(binaryResource)
+      });
+      if (!hapiRes.ok) {
+        throw new Error(`FHIR Binary manifest host returned HTTP ${hapiRes.status}`);
+      }
+      const createdBinary = await hapiRes.json();
+      if (!createdBinary.id) {
+        throw new Error("FHIR Binary host did not return a resource ID.");
+      }
+      // HAPI FHIR serves the raw decoded JSON directly when requested with Accept: application/json
+      return `https://hapi.fhir.org/baseR4/Binary/${createdBinary.id}?_format=json`;
+    }
+
     async function encryptAndHostShl(fhirBundle, label, expUnix) {
-      // Generate 32-byte (256-bit) symmetric AES-GCM key per SMART Health Link spec
       const rawKey = crypto.getRandomValues(new Uint8Array(32));
       const keyBase64Url = toBase64Url(rawKey);
 
@@ -1521,33 +1560,10 @@
         ]
       };
 
-      // Host manifest on public CORS-enabled JSON store so viewer.tcpdev.org can fetch & decrypt it
-      const resp = await fetch("https://jsonblob.com/api/jsonBlob", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Accept": "application/json"
-        },
-        body: JSON.stringify(manifestObj)
-      });
-
-      if (!resp.ok) {
-        throw new Error(`Manifest host returned HTTP ${resp.status}`);
-      }
-
-      let locationUrl = resp.headers.get("Location") || resp.headers.get("X-jsonblob");
-      if (locationUrl && locationUrl.startsWith("/")) {
-        locationUrl = "https://jsonblob.com" + locationUrl;
-      } else if (locationUrl && !locationUrl.startsWith("http")) {
-        locationUrl = "https://jsonblob.com/api/jsonBlob/" + locationUrl;
-      }
-
-      if (!locationUrl) {
-        throw new Error("Could not retrieve hosted manifest URL.");
-      }
+      const manifestUrl = await publishManifestCorsSafe(manifestObj);
 
       const shlPayload = {
-        url: locationUrl,
+        url: manifestUrl,
         key: keyBase64Url,
         exp: expUnix,
         flag: "U",
@@ -1570,13 +1586,12 @@
       statusEl.textContent = "Encrypting FHIR R4 IPS & e-Prescription bundles (AES-256-GCM JWE) for SMART Health Link Viewer...";
 
       try {
-        const expUnix = Math.floor(Date.now() / 1000) + 86400; // 24 hours
+        const expUnix = Math.floor(Date.now() / 1000) + 86400;
         const expDateStr = new Date(expUnix * 1000).toLocaleString("en-US", {
           month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
         });
         const directionLabel = currentMode === "outbound" ? "Outbound Referral" : "Discharge Return";
 
-        // Build both FHIR bundles
         const ipsBundle = isLiveFhir ? await buildLiveFhirBundle("ips") : buildMesaValleyFhirBundle("ips");
         const rxBundle = isLiveFhir ? await buildLiveFhirBundle("rx") : buildMesaValleyFhirBundle("rx");
 
@@ -1586,7 +1601,6 @@
               : window.activeMesaValleyPatient.returnMedsList.length)
           : currentLiveMeds.length;
 
-        // Encrypt & generate real shlink:/ URIs
         currentSummaryShl = await encryptAndHostShl(
           ipsBundle,
           `${currentPatientName} — IPS (${directionLabel})`,
@@ -1601,7 +1615,6 @@
         const ipsViewerUrl = `https://viewer.tcpdev.org/#${currentSummaryShl}`;
         const rxViewerUrl = `https://viewer.tcpdev.org/#${currentRxShl}`;
 
-        // Render QR 1: Pure shlink:/ URI (so phone camera opens viewer.tcpdev.org directly!)
         summaryQrContainer.innerHTML = "";
         new QRCode(summaryQrContainer, {
           text: currentSummaryShl,
@@ -1615,7 +1628,6 @@
         document.getElementById("shl-ips-string").textContent = currentSummaryShl;
         document.getElementById("shl-summary-meta").textContent = `Expires ${expDateStr} • Scan QR or click link to open in viewer.tcpdev.org`;
 
-        // Render QR 2: Pure shlink:/ URI for e-Prescription
         rxQrContainer.innerHTML = "";
         new QRCode(rxQrContainer, {
           text: currentRxShl,

@@ -72,24 +72,6 @@
       color: var(--muted);
     }
 
-    .session-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #e2e8f0;
-      color: #1e293b;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 0.82rem;
-      font-weight: 600;
-    }
-
-    .session-pill.warning {
-      background: var(--amber-bg);
-      color: var(--amber-text);
-      border: 1px solid var(--amber-border);
-    }
-
     .card {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -653,9 +635,8 @@
         <h1>Cross-EHR Care Transition Summary</h1>
         <p class="subtitle">SMART on FHIR Bidirectional Handoff (Referring Facility → Receiving Center &amp; Discharge → Follow-Up Care)</p>
       </div>
-      <div id="session-timer-pill" class="session-pill hidden">
-        <span>HIPAA Auto-Logoff: <strong id="timer-display">05:00</strong></span>
-        <button id="btn-manual-logoff" class="btn-danger-outline" type="button" style="padding: 3px 8px; font-size: 0.78rem;">Log Off Now</button>
+      <div id="session-action-bar" class="btn-row hidden">
+        <button id="btn-manual-logoff" class="btn-danger-outline" type="button" style="padding: 5px 10px; font-size: 0.78rem;">Log Off Now</button>
       </div>
     </header>
 
@@ -685,7 +666,7 @@
         </option>
       </select>
       <div class="helper-note">
-        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4, International Patient Summary (IPS) &amp; 5-Minute HIPAA Session Protection
+        Cross-EHR Care Transition Network — Standardized HL7 FHIR R4, International Patient Summary (IPS) &amp; 5-Minute Tab Inactivity Logoff
       </div>
 
       <div class="btn-row">
@@ -877,7 +858,7 @@
         <div class="btn-row">
           <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; Pharmacy e-Prescription QR + Links</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
-          <button id="btn-test-timeout" class="link-btn" type="button">Test 10s HIPAA Timeout Demo</button>
+          <button id="btn-test-timeout" class="link-btn" type="button">Test 10s Tab Inactivity Logoff</button>
         </div>
 
         <div id="shl-gen-status" class="shl-status-msg hidden"></div>
@@ -948,8 +929,7 @@
     const btnReturn = document.getElementById("btn-return");
     const errorBox = document.getElementById("oauth-error-box");
     const warningBox = document.getElementById("timeout-warning-box");
-    const timerPill = document.getElementById("session-timer-pill");
-    const timerDisplay = document.getElementById("timer-display");
+    const sessionActionBar = document.getElementById("session-action-bar");
 
     let currentMode = "outbound";
     let isLiveFhir = false;
@@ -1055,7 +1035,6 @@
 
     // ==========================================
     // CONDITION-AWARE DYNAMIC VITALS & LABS FOR LIVE SANDBOX PATIENTS
-    // Deduplicated, free of repeated vitals/weights, and free of status clutter
     // ==========================================
     function formatDate(dateStr) {
       if (!dateStr) return "Date not recorded";
@@ -1114,12 +1093,12 @@
 
     function isDuplicateOrTriageItem(codes, labelLower) {
       const triageAndBodyCodes = [
-        "2085-9", "18262-6", "2089-1", // lipids
-        "85354-9", "55284-4", "8480-6", "8462-4", // BP
-        "8867-4", // HR
-        "2708-6", "59408-5", // SpO2
-        "29463-7", "3141-9", // Weight
-        "8302-2" // Height
+        "2085-9", "18262-6", "2089-1",
+        "85354-9", "55284-4", "8480-6", "8462-4",
+        "8867-4",
+        "2708-6", "59408-5",
+        "29463-7", "3141-9",
+        "8302-2"
       ];
       if (codes.some(c => triageAndBodyCodes.includes(c))) return true;
       if (
@@ -1185,7 +1164,6 @@
           continue;
         }
 
-        // Keep only the most recent observation for each distinct test/lab name
         const dedupKey = labelLower.replace(/\s+/g, " ").trim();
         if (uniqueLabMap.has(dedupKey)) {
           continue;
@@ -1699,21 +1677,18 @@
     };
 
     // ==========================================
-    // HIPAA AUTOMATIC INACTIVITY LOGOFF (5 MIN)
+    // BACKGROUND 5-MINUTE APP TAB INACTIVITY LOGOFF
     // ==========================================
-    const HIPAA_TIMEOUT_SECONDS = 300;
-    const WARNING_THRESHOLD_SECONDS = 60;
-    let secondsRemaining = HIPAA_TIMEOUT_SECONDS;
-    let countdownInterval = null;
-
-    function formatSeconds(sec) {
-      const m = Math.floor(sec / 60).toString().padStart(2, "0");
-      const s = (sec % 60).toString().padStart(2, "0");
-      return `${m}:${s}`;
-    }
+    const HIPAA_TIMEOUT_MS = 300000; // 5 minutes of no activity on this tab
+    let inactivityTimeoutId = null;
+    let lastActiveTimestamp = Date.now();
+    let activeTimeoutDurationMs = HIPAA_TIMEOUT_MS;
 
     function executeHipaaLogoff(reasonMessage) {
-      if (countdownInterval) clearInterval(countdownInterval);
+      if (inactivityTimeoutId) {
+        clearTimeout(inactivityTimeoutId);
+        inactivityTimeoutId = null;
+      }
       sessionStorage.clear();
       localStorage.removeItem("SMART_KEY");
       if (reasonMessage) {
@@ -1722,42 +1697,44 @@
       window.location.href = window.location.origin + window.location.pathname;
     }
 
-    function resetInactivityTimer() {
+    function scheduleInactivityLogoff(durationMs = activeTimeoutDurationMs) {
+      if (inactivityTimeoutId) {
+        clearTimeout(inactivityTimeoutId);
+        inactivityTimeoutId = null;
+      }
       if (summaryView.classList.contains("hidden")) return;
-      secondsRemaining = HIPAA_TIMEOUT_SECONDS;
-      timerPill.classList.remove("warning");
-      warningBox.style.display = "none";
-      timerDisplay.textContent = formatSeconds(secondsRemaining);
+
+      activeTimeoutDurationMs = durationMs;
+      lastActiveTimestamp = Date.now();
+
+      inactivityTimeoutId = setTimeout(() => {
+        executeHipaaLogoff("Session logged off automatically after 5 minutes of inactivity on this tab.");
+      }, durationMs);
     }
 
-    function startHipaaSessionTimer(customSeconds = HIPAA_TIMEOUT_SECONDS) {
-      if (countdownInterval) clearInterval(countdownInterval);
-      secondsRemaining = customSeconds;
-      timerPill.classList.remove("hidden");
-      timerDisplay.textContent = formatSeconds(secondsRemaining);
-
-      countdownInterval = setInterval(() => {
-        secondsRemaining -= 1;
-        timerDisplay.textContent = formatSeconds(Math.max(0, secondsRemaining));
-
-        if (secondsRemaining <= WARNING_THRESHOLD_SECONDS && secondsRemaining > 0) {
-          timerPill.classList.add("warning");
-          warningBox.style.display = "block";
-          warningBox.textContent = `HIPAA Session Timeout Warning: No user activity detected. Automatic logoff will terminate ePHI access in ${secondsRemaining} seconds—move mouse or click anywhere to stay signed in.`;
-        }
-
-        if (secondsRemaining <= 0) {
-          executeHipaaLogoff("HIPAA Automatic Logoff (45 CFR § 164.312(a)(2)(iii)): Your session was automatically terminated due to inactivity to protect patient ePHI.");
-        }
-      }, 1000);
+    function recordTabActivity() {
+      if (summaryView.classList.contains("hidden")) return;
+      const elapsed = Date.now() - lastActiveTimestamp;
+      if (elapsed >= activeTimeoutDurationMs) {
+        executeHipaaLogoff("Session logged off automatically after 5 minutes of inactivity on this tab.");
+        return;
+      }
+      scheduleInactivityLogoff(HIPAA_TIMEOUT_MS);
     }
 
-    ["mousemove", "mousedown", "keydown", "scroll", "touchstart"].forEach(evt => {
-      document.addEventListener(evt, () => {
-        if (!summaryView.classList.contains("hidden") && secondsRemaining > 0) {
-          resetInactivityTimer();
-        }
-      }, { passive: true });
+    function startHipaaSessionTimer(customSeconds = 300) {
+      sessionActionBar.classList.remove("hidden");
+      scheduleInactivityLogoff(customSeconds * 1000);
+    }
+
+    ["mousedown", "keydown", "touchstart"].forEach(evt => {
+      document.addEventListener(evt, recordTabActivity, { passive: true });
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !summaryView.classList.contains("hidden")) {
+        recordTabActivity();
+      }
     });
 
     const urlParams = new URLSearchParams(window.location.search);

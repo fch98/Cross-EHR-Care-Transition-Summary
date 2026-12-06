@@ -758,9 +758,12 @@
           <strong>Handoff Direction:</strong>
           <div id="active-facility-label" class="badge-context">Connected: Mesa Valley Rural Health Clinic</div>
         </div>
-        <div class="toggle-group">
-          <button id="btn-outbound" class="toggle-btn active" type="button">1. Outbound Referral / Transfer</button>
-          <button id="btn-return" class="toggle-btn" type="button">2. Discharge / Return Handoff</button>
+        <div class="btn-row">
+          <button id="btn-back-to-roster" class="btn-secondary hidden" type="button">← Back to Patient Roster</button>
+          <div class="toggle-group">
+            <button id="btn-outbound" class="toggle-btn active" type="button">1. Outbound Referral / Transfer</button>
+            <button id="btn-return" class="toggle-btn" type="button">2. Discharge / Return Handoff</button>
+          </div>
         </div>
       </div>
 
@@ -937,6 +940,7 @@
     const customPharmacyInput = document.getElementById("custom-pharmacy-input");
     const activeFacilityLabel = document.getElementById("active-facility-label");
     const transferBanner = document.getElementById("transfer-banner");
+    const btnBackToRoster = document.getElementById("btn-back-to-roster");
     const btnOutbound = document.getElementById("btn-outbound");
     const btnReturn = document.getElementById("btn-return");
     const errorBox = document.getElementById("oauth-error-box");
@@ -958,7 +962,19 @@
     let currentLiveImmunizations = [];
     let currentLiveObservations = [];
     let selectedMesaValleyPatientKey = null;
+    let selectedMesaValleyDoctorKey = "dr_jenkins";
     let selectedMesaValleyDoctorName = "";
+
+    function formatCleanNumber(num, decimals = 1) {
+      if (typeof num !== "number" || Number.isNaN(num)) return num;
+      if (Number.isInteger(num)) return String(num);
+      return Number(num.toFixed(decimals)).toString();
+    }
+
+    function cleanObservationText(text) {
+      if (typeof text !== "string") return text;
+      return text.replace(/\d+\.\d{2,}/g, match => formatCleanNumber(parseFloat(match), 1));
+    }
 
     // ==========================================
     // PER-PATIENT & PER-NETWORK PHARMACY ASSIGNMENTS
@@ -1036,7 +1052,6 @@
 
     // ==========================================
     // CONDITION-AWARE DYNAMIC VITALS & LABS FOR LIVE SANDBOX PATIENTS
-    // (No forced HDL/LDL; adapts outbound baseline to recorded conditions & updates on Discharge Return)
     // ==========================================
     function formatDate(dateStr) {
       if (!dateStr) return "Date not recorded";
@@ -1139,7 +1154,7 @@
         }
 
         if ((codes.includes("29463-7") || codes.includes("3141-9")) && weightVal === profile.weight && r.valueQuantity?.value) {
-          weightVal = `${Number(r.valueQuantity.value).toFixed(1)} ${r.valueQuantity.unit || "kg"}`;
+          weightVal = `${formatCleanNumber(Number(r.valueQuantity.value), 1)} ${r.valueQuantity.unit || "kg"}`;
           weightDate = `Recorded: ${obsDate}`;
           continue;
         }
@@ -1147,13 +1162,14 @@
         if (!codes.includes("8302-2") && label) {
           let valText = "";
           if (r.valueQuantity?.value !== undefined) {
-            valText = `: ${r.valueQuantity.value} ${r.valueQuantity.unit || ""}`.trimEnd();
+            const cleanNum = formatCleanNumber(Number(r.valueQuantity.value), 1);
+            valText = `: ${cleanNum} ${r.valueQuantity.unit || ""}`.trimEnd();
           } else if (r.valueCodeableConcept?.text) {
             valText = `: ${r.valueCodeableConcept.text}`;
           } else if (r.valueString) {
             valText = `: ${r.valueString}`;
           }
-          const entryStr = `${label}${valText} (${obsDate})`;
+          const entryStr = cleanObservationText(`${label}${valText} (${obsDate})`);
           if (!seenLabs.has(entryStr.toLowerCase())) {
             seenLabs.add(entryStr.toLowerCase());
             nonLipidLabs.push(entryStr);
@@ -1375,7 +1391,7 @@
               weight: { val: "218.0 lbs (+5.0 lbs vs baseline)", date: "Oct 18, 2026 (Clinic Weigh-In)" },
               labs: [
                 "BNP (B-type Natriuretic Peptide): 890 pg/mL (Elevated — volume overload)",
-                "Serum Potassium & Creatinine (BMP): K+ 4.1 mEq/L, Creatinine 1.28 mg/dL (Baseline prior to diuretic adjustment)"
+                "Serum Potassium & Creatinine (BMP): K+ 4.1 mEq/L, Creatinine 1.3 mg/dL (Baseline prior to diuretic adjustment)"
               ]
             },
             returnVitals: {
@@ -1386,7 +1402,7 @@
               weight: { val: "211.0 lbs (-7.0 lbs diuresed)", date: "Oct 21, 2026 (Discharge Weigh-In)" },
               labs: [
                 "Repeat BNP at Discharge: 245 pg/mL (Improved following IV/oral diuresis)",
-                "Discharge BMP / Electrolytes: K+ 3.9 mEq/L, Creatinine 1.34 mg/dL — Recheck K+ & renal panel in 48–72h on Furosemide 40 mg"
+                "Discharge BMP / Electrolytes: K+ 3.9 mEq/L, Creatinine 1.3 mg/dL — Recheck K+ & renal panel in 48–72h on Furosemide 40 mg"
               ]
             },
             problems: [
@@ -1778,26 +1794,12 @@
     }
 
     // ==========================================
-    // MESA VALLEY PORTAL FLOW
+    // MESA VALLEY PORTAL FLOW & BACK TO ROSTER
     // ==========================================
-    function openMesaValleyPortal() {
-      errorBox.style.display = "none";
-      warningBox.style.display = "none";
-      launchView.classList.add("hidden");
-      mesaValleyPortal.classList.remove("hidden");
-      document.getElementById("mv-step-doctor").classList.remove("hidden");
-      document.getElementById("mv-step-patient").classList.add("hidden");
-      document.getElementById("mv-step-approve").classList.add("hidden");
-    }
-
-    document.getElementById("btn-mv-back-home").addEventListener("click", () => {
-      mesaValleyPortal.classList.add("hidden");
-      launchView.classList.remove("hidden");
-    });
-
-    document.getElementById("btn-mv-doctor-login").addEventListener("click", () => {
-      const docKey = document.getElementById("mv-doctor-select").value;
+    function renderMesaValleyRosterForDoctor(docKey) {
       const docObj = mesaValleyRoster[docKey];
+      if (!docObj) return;
+      selectedMesaValleyDoctorKey = docKey;
       selectedMesaValleyDoctorName = docObj.doctorName;
 
       document.getElementById("mv-doctor-subtitle").textContent =
@@ -1821,7 +1823,35 @@
         });
         listEl.appendChild(li);
       });
+    }
 
+    function openMesaValleyPortal(jumpToRoster = false) {
+      errorBox.style.display = "none";
+      warningBox.style.display = "none";
+      launchView.classList.add("hidden");
+      summaryView.classList.add("hidden");
+      mesaValleyPortal.classList.remove("hidden");
+
+      if (jumpToRoster && selectedMesaValleyDoctorKey) {
+        renderMesaValleyRosterForDoctor(selectedMesaValleyDoctorKey);
+        document.getElementById("mv-step-doctor").classList.add("hidden");
+        document.getElementById("mv-step-approve").classList.add("hidden");
+        document.getElementById("mv-step-patient").classList.remove("hidden");
+      } else {
+        document.getElementById("mv-step-doctor").classList.remove("hidden");
+        document.getElementById("mv-step-patient").classList.add("hidden");
+        document.getElementById("mv-step-approve").classList.add("hidden");
+      }
+    }
+
+    document.getElementById("btn-mv-back-home").addEventListener("click", () => {
+      mesaValleyPortal.classList.add("hidden");
+      launchView.classList.remove("hidden");
+    });
+
+    document.getElementById("btn-mv-doctor-login").addEventListener("click", () => {
+      const docKey = document.getElementById("mv-doctor-select").value;
+      renderMesaValleyRosterForDoctor(docKey);
       document.getElementById("mv-step-doctor").classList.add("hidden");
       document.getElementById("mv-step-patient").classList.remove("hidden");
     });
@@ -1843,12 +1873,21 @@
       loadMesaValleyPatient(pat);
     });
 
+    btnBackToRoster.addEventListener("click", () => {
+      if (!isLiveFhir) {
+        document.getElementById("shl-output").classList.add("hidden");
+        document.getElementById("shl-gen-status").classList.add("hidden");
+        openMesaValleyPortal(true);
+      }
+    });
+
     function loadMesaValleyPatient(pat) {
       isLiveFhir = false;
       currentFhirClient = null;
       currentPatientName = pat.name;
       currentPatientId = pat.id;
       window.activeMesaValleyPatient = pat;
+      btnBackToRoster.classList.remove("hidden");
 
       currentPatientResource = {
         resourceType: "Patient",
@@ -1947,6 +1986,7 @@
       isLiveFhir = true;
       currentFhirClient = client;
       window.activeMesaValleyPatient = null;
+      btnBackToRoster.classList.add("hidden");
       errorBox.style.display = "none";
       warningBox.style.display = "none";
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
@@ -2364,7 +2404,7 @@
       sessionStorage.setItem("selectedFacility", selectedOption.getAttribute("data-name"));
 
       if (iss === "mesa_valley_custom") {
-        openMesaValleyPortal();
+        openMesaValleyPortal(false);
         return;
       }
 
@@ -2386,7 +2426,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Condition-Aware Dynamic Vitals & Labs, Bidirectional Outbound/Discharge Reconciliation, Per-Patient Pharmacies & SMART Health Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Condition-Aware Dynamic Vitals & Labs, Bidirectional Outbound/Discharge Reconciliation, Per-Patient Pharmacies, Roster Return & SMART Health Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }

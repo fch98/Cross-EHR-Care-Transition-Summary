@@ -740,9 +740,12 @@
           <strong>Cross-EHR Care Transition Summary</strong> is requesting read-only SMART on FHIR permission for <strong id="mv-approve-patient-name">Selected Patient</strong>:
         </p>
         <ul class="scope-list">
-          <li><strong>Read</strong> demographic and clinical data for the selected patient (<code>patient/*.read</code>)</li>
-          <li><strong>Read</strong> active allergies, problems, vitals, encounter labs, and reconciled medications</li>
-          <li><strong>Read</strong> launching practitioner profile (<code>openid fhirUser</code>)</li>
+          <li><strong>Patient demographics</strong> (<code>Patient</code>) — Read name, date of birth, and sex for chart identification</li>
+          <li><strong>Active &amp; historical conditions</strong> (<code>Condition</code>) — Read diagnoses and care transition problems</li>
+          <li><strong>Allergies &amp; intolerances</strong> (<code>AllergyIntolerance</code>) — Read medication and substance safety alerts</li>
+          <li><strong>Triage vitals &amp; diagnostic tests</strong> (<code>Observation</code>) — Read encounter vitals and relevant lab results</li>
+          <li><strong>Medications &amp; prescriptions</strong> (<code>MedicationRequest</code>) — Read active, changed, and stop orders</li>
+          <li><strong>Practitioner profile</strong> (<code>openid fhirUser</code>) — Read launching clinician identity</li>
         </ul>
         <div class="btn-row">
           <button id="btn-mv-deny" class="btn-danger-outline" type="button">Deny</button>
@@ -1052,6 +1055,7 @@
 
     // ==========================================
     // CONDITION-AWARE DYNAMIC VITALS & LABS FOR LIVE SANDBOX PATIENTS
+    // Deduplicated, free of repeated vitals/weights, and free of status clutter
     // ==========================================
     function formatDate(dateStr) {
       if (!dateStr) return "Date not recorded";
@@ -1108,6 +1112,28 @@
       };
     }
 
+    function isDuplicateOrTriageItem(codes, labelLower) {
+      const triageAndBodyCodes = [
+        "2085-9", "18262-6", "2089-1", // lipids
+        "85354-9", "55284-4", "8480-6", "8462-4", // BP
+        "8867-4", // HR
+        "2708-6", "59408-5", // SpO2
+        "29463-7", "3141-9", // Weight
+        "8302-2" // Height
+      ];
+      if (codes.some(c => triageAndBodyCodes.includes(c))) return true;
+      if (
+        labelLower.includes("body weight") ||
+        labelLower.includes("body height") ||
+        labelLower.includes("blood pressure") ||
+        labelLower.includes("heart rate") ||
+        labelLower.includes("oxygen saturation")
+      ) {
+        return true;
+      }
+      return false;
+    }
+
     function buildSandboxVitalsAndLabs(mode) {
       const profile = inferConditionProfileFromSandbox();
       let bpVal = profile.bp;
@@ -1119,17 +1145,12 @@
       let weightVal = profile.weight;
       let weightDate = "Recorded at encounter";
 
-      const nonLipidLabs = [];
-      const seenLabs = new Set();
+      const uniqueLabMap = new Map();
 
       for (const r of currentLiveObservations) {
         const codes = (r.code?.coding || []).map(c => c.code);
         const label = r.code?.text || r.code?.coding?.[0]?.display || "";
         const obsDate = formatDate(r.effectiveDateTime || r.issued);
-
-        if (codes.includes("2085-9") || codes.includes("18262-6") || codes.includes("2089-1")) {
-          continue;
-        }
 
         if (codes.includes("85354-9") || codes.includes("55284-4")) {
           const sys = r.component?.find(c => c.code?.coding?.some(x => x.code === "8480-6"))?.valueQuantity?.value;
@@ -1159,23 +1180,31 @@
           continue;
         }
 
-        if (!codes.includes("8302-2") && label) {
-          let valText = "";
-          if (r.valueQuantity?.value !== undefined) {
-            const cleanNum = formatCleanNumber(Number(r.valueQuantity.value), 1);
-            valText = `: ${cleanNum} ${r.valueQuantity.unit || ""}`.trimEnd();
-          } else if (r.valueCodeableConcept?.text) {
-            valText = `: ${r.valueCodeableConcept.text}`;
-          } else if (r.valueString) {
-            valText = `: ${r.valueString}`;
-          }
-          const entryStr = cleanObservationText(`${label}${valText} (${obsDate})`);
-          if (!seenLabs.has(entryStr.toLowerCase())) {
-            seenLabs.add(entryStr.toLowerCase());
-            nonLipidLabs.push(entryStr);
-          }
+        const labelLower = label.toLowerCase();
+        if (!label || isDuplicateOrTriageItem(codes, labelLower)) {
+          continue;
         }
+
+        // Keep only the most recent observation for each distinct test/lab name
+        const dedupKey = labelLower.replace(/\s+/g, " ").trim();
+        if (uniqueLabMap.has(dedupKey)) {
+          continue;
+        }
+
+        let valText = "";
+        if (r.valueQuantity?.value !== undefined) {
+          const cleanNum = formatCleanNumber(Number(r.valueQuantity.value), 1);
+          valText = `: ${cleanNum} ${r.valueQuantity.unit || ""}`.trimEnd();
+        } else if (r.valueCodeableConcept?.text) {
+          valText = `: ${r.valueCodeableConcept.text}`;
+        } else if (r.valueString) {
+          valText = `: ${r.valueString}`;
+        }
+
+        uniqueLabMap.set(dedupKey, cleanObservationText(`${label}${valText} (${obsDate})`));
       }
+
+      const dedupedLabs = Array.from(uniqueLabMap.values()).slice(0, 12);
 
       if (mode === "return") {
         const returnBp = bpVal === profile.bp ? "122/76 mmHg" : `${bpVal} (Post-care stabilized)`;
@@ -1185,18 +1214,17 @@
           ? "Reconciled at discharge visit"
           : `${weightVal} (Discharge reconciliation check)`;
 
-        const returnLabs = nonLipidLabs.length
+        const returnLabs = dedupedLabs.length
           ? [
-              ...nonLipidLabs.map(x => `[Discharge Reconciled] ${x}`),
-              "Post-Discharge Care & Follow-Up Panel — Ordered for primary care / receiving clinician review within 3–7 days"
+              ...dedupedLabs,
+              "Post-Discharge Follow-Up Panel — Ordered for receiving clinician review within 3–7 days"
             ]
           : [
-              `Discharge Diagnostic & Care Summary (${profile.type.toUpperCase()}): Post-encounter stabilization documented; follow-up testing ordered for receiving clinician review`,
-              "Return Handoff Verification — Confirm medication reconciliation and symptom stability at follow-up visit"
+              "Follow-Up Diagnostic Check — Ordered for receiving clinician review after discharge"
             ];
 
         return {
-          phaseNote: "Discharge / Return Handoff Vitals & Tests: Updated post-treatment vitals and discharge follow-up testing prior to returning to outpatient care.",
+          phaseNote: "Discharge / Return Handoff Vitals & Tests: Updated post-treatment vitals and diagnostic tests prior to returning to outpatient care.",
           bp: { val: returnBp, date: "Discharge / Return Handoff" },
           hr: { val: returnHr, date: "Discharge / Return Handoff" },
           spo2: { val: returnSpo2, date: "Discharge / Return Handoff" },
@@ -1205,14 +1233,14 @@
         };
       }
 
-      const outboundLabs = nonLipidLabs.length
-        ? nonLipidLabs.map(x => `[Baseline / Pre-Transfer] ${x}`)
+      const outboundLabs = dedupedLabs.length
+        ? dedupedLabs
         : [
-            `Pre-Transfer Diagnostic Status (${profile.type.toUpperCase()}): No standalone lab panel returned by sandbox; baseline vitals reflect recorded chart conditions without forcing irrelevant lipid panels`
+            "No additional standalone lab panels recorded for this patient in the sandbox"
           ];
 
       return {
-        phaseNote: "Outbound Transfer Vitals & Tests: Baseline/referral vitals and relevant diagnostic results sent to the receiving care center.",
+        phaseNote: "Outbound Transfer Vitals & Tests: Baseline/referral vitals and diagnostic results sent to the receiving care center.",
         bp: { val: bpVal, date: bpDate },
         hr: { val: hrVal, date: hrDate },
         spo2: { val: spo2Val, date: spo2Date },
@@ -1274,7 +1302,7 @@
       const outboundList = baselinePool.map(r => {
         const name = getMedDisplayName(r);
         const sig = r.dosageInstruction?.[0]?.text || "Take as directed";
-        return `${name} — [Baseline Outpatient] ${sig}`;
+        return `${name} — ${sig}`;
       });
 
       const outboundHighlight = baselinePool.slice(0, 3).map(r => getMedDisplayName(r)).join("; ");
@@ -1288,7 +1316,7 @@
         days: r.dispenseRequest?.expectedSupplyDuration?.value || 30,
         refills: r.dispenseRequest?.numberOfRepeatsAllowed ?? 2,
         requester: r.requester?.display || `${facilityName} Outpatient Prescriber`,
-        note: "Baseline outpatient prescription verified prior to external referral."
+        note: "Outpatient prescription verified prior to external referral."
       }));
 
       const returnList = [];
@@ -1298,59 +1326,59 @@
       if (newDischargeMed) {
         const newName = getMedDisplayName(newDischargeMed);
         const newSig = newDischargeMed.dosageInstruction?.[0]?.text || "Take as directed per discharge instructions";
-        returnList.push(`${newName} — [NEW / UPDATED AT DISCHARGE — Reconcile & Fill] ${newSig}`);
-        returnIpsMeds.push(`${newName} — [DISCHARGE RECONCILED: New/Updated Order] ${newSig}`);
+        returnList.push(`${newName} — ${newSig} (New / Updated Order — Reconcile & Fill)`);
+        returnIpsMeds.push(`${newName} — ${newSig} (New / Updated Order)`);
         returnOrders.push({
           status: "active",
-          med: `${newName} [DISCHARGE ORDER — FILL IMMEDIATELY]`,
-          sig: `${newSig} (Verified at hospital/specialty discharge)`,
+          med: `${newName} (Fill Immediately)`,
+          sig: `${newSig} (Verified at discharge)`,
           qty: newDischargeMed.dispenseRequest?.quantity?.value || 30,
           unit: newDischargeMed.dispenseRequest?.quantity?.unit || "tablets",
           days: newDischargeMed.dispenseRequest?.expectedSupplyDuration?.value || 30,
           refills: newDischargeMed.dispenseRequest?.numberOfRepeatsAllowed ?? 1,
           requester: newDischargeMed.requester?.display || "Receiving Care Center Discharge Attending",
-          note: "NEW DISCHARGE PRESCRIPTION: Fill for post-discharge continuity and sync with primary care."
+          note: "Discharge prescription for continuity and primary care reconciliation."
         });
       }
 
       remainingContinued.forEach(r => {
         const name = getMedDisplayName(r);
         const sig = r.dosageInstruction?.[0]?.text || "Continue home regimen";
-        returnList.push(`${name} — [CONTINUE — Verified at Discharge] ${sig}`);
-        returnIpsMeds.push(`${name} — [DISCHARGE RECONCILED: Continue] ${sig}`);
+        returnList.push(`${name} — ${sig} (Continue)`);
+        returnIpsMeds.push(`${name} — ${sig} (Continue)`);
         returnOrders.push({
           status: "active",
-          med: `${name} [CONTINUE POST-DISCHARGE]`,
+          med: `${name} (Continue)`,
           sig: sig,
           qty: r.dispenseRequest?.quantity?.value || 30,
           unit: r.dispenseRequest?.quantity?.unit || "tablets",
           days: r.dispenseRequest?.expectedSupplyDuration?.value || 30,
           refills: r.dispenseRequest?.numberOfRepeatsAllowed ?? 2,
           requester: r.requester?.display || "Receiving Care Center Discharge Attending",
-          note: "CONTINUED THERAPY: Reconciled at discharge without dose change."
+          note: "Continued therapy verified at discharge."
         });
       });
 
       stoppedPool.forEach(r => {
         const name = getMedDisplayName(r);
-        returnList.push(`${name} — [STOPPED / DISCONTINUED AT DISCHARGE — Do Not Refill]`);
-        returnIpsMeds.push(`${name} — [STOPPED AT DISCHARGE — Discontinued]`);
+        returnList.push(`${name} — Stopped / Discontinued at Discharge (Do Not Refill)`);
+        returnIpsMeds.push(`${name} — Stopped / Discontinued at Discharge`);
         returnOrders.push({
           status: "stopped",
-          med: `${name} [DISCONTINUE / DO NOT REFILL]`,
-          sig: "STOPPED — Discontinued during discharge medication reconciliation",
+          med: `${name} (Discontinue / Do Not Refill)`,
+          sig: "Stopped at discharge medication reconciliation",
           qty: 0,
           unit: "tablets",
           days: 0,
           refills: 0,
           requester: "Receiving Care Center Discharge Attending",
-          note: "STOP ORDER: Deactivate remaining outpatient refills to prevent duplicate or conflicting therapy."
+          note: "Stop order: deactivate remaining refills."
         });
       });
 
       const newMedLabel = newDischargeMed ? getMedDisplayName(newDischargeMed) : "Discharge regimen";
-      const stoppedLabel = stoppedPool.length ? ` | STOPPED: ${stoppedPool.map(getMedDisplayName).join(", ")}` : "";
-      const returnHighlight = `DISCHARGE RECONCILED: ${newMedLabel} (New/Active Order)${stoppedLabel}`;
+      const stoppedLabel = stoppedPool.length ? ` | Stopped: ${stoppedPool.map(getMedDisplayName).join(", ")}` : "";
+      const returnHighlight = `${newMedLabel} (Active / Reconciled)${stoppedLabel}`;
 
       return {
         outboundHighlight,
@@ -1380,8 +1408,8 @@
             birthDate: "1961-04-12",
             preferredPharmacy: "Hometown Community Pharmacy — 412 Main St (NCPDP: 4589210)",
             allergies: "Penicillin (Hives / Severe Rash)",
-            outboundMedsHighlight: "Furosemide 20 mg Oral Tablet (Rural Baseline), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
-            returnMedsHighlight: "Furosemide 40 mg Oral Tablet — DOSE RECONCILIATION ALERT (Doubled at Urban Cardiology Hub vs. 20 mg Clinic record), Empagliflozin 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
+            outboundMedsHighlight: "Furosemide 20 mg Oral Tablet, Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
+            returnMedsHighlight: "Furosemide 40 mg Oral Tablet (Doubled from 20 mg at Urban Cardiology Hub), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
             conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (dyspnea, bilateral +2 pitting edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
             outboundVitals: {
               phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute Decompensation prior to Cardiology transfer):",
@@ -1391,7 +1419,7 @@
               weight: { val: "218.0 lbs (+5.0 lbs vs baseline)", date: "Oct 18, 2026 (Clinic Weigh-In)" },
               labs: [
                 "BNP (B-type Natriuretic Peptide): 890 pg/mL (Elevated — volume overload)",
-                "Serum Potassium & Creatinine (BMP): K+ 4.1 mEq/L, Creatinine 1.3 mg/dL (Baseline prior to diuretic adjustment)"
+                "Serum Potassium & Creatinine (BMP): K+ 4.1 mEq/L, Creatinine 1.3 mg/dL (Prior to diuretic adjustment)"
               ]
             },
             returnVitals: {
@@ -1411,13 +1439,13 @@
               "Stage 2 Essential Hypertension"
             ],
             outboundMedsList: [
-              "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily (Clinic Baseline)",
+              "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily",
               "Empagliflozin (Jardiance) 10 mg Oral Tablet — Take 1 tablet by mouth every morning",
               "Metoprolol Succinate ER 50 mg Oral Tablet — Take 1 tablet by mouth daily",
               "Atorvastatin 40 mg Oral Tablet — Take 1 tablet by mouth at bedtime"
             ],
             returnMedsList: [
-              "Furosemide 40 mg Oral Tablet — UPDATED AT DISCHARGE (Doubled from 20 mg; recheck BMP/potassium & daily weight in 48–72h)",
+              "Furosemide 40 mg Oral Tablet — Doubled from 20 mg; recheck BMP/potassium & daily weight in 48–72h",
               "Empagliflozin (Jardiance) 10 mg Oral Tablet — Continue 1 tablet by mouth every morning",
               "Metoprolol Succinate ER 50 mg Oral Tablet — Continue 1 tablet by mouth daily",
               "Atorvastatin 40 mg Oral Tablet — Continue 1 tablet by mouth at bedtime"
@@ -1432,31 +1460,31 @@
                 days: 30,
                 refills: 2,
                 requester: "Dr. Sarah Jenkins, MD — Mesa Valley Rural Health Clinic",
-                note: "Baseline outpatient diuretic fill prior to cardiology transfer."
+                note: "Outpatient diuretic fill prior to cardiology transfer."
               }
             ],
             returnPharmacyOrders: [
               {
                 status: "active",
-                med: "Furosemide 40 mg Oral Tablet [NEW DISCHARGE DOSE — FILL IMMEDIATELY]",
+                med: "Furosemide 40 mg Oral Tablet (New Discharge Dose — Fill Immediately)",
                 sig: "Take 1 tablet (40 mg) by mouth every morning (Doubled from 20 mg at Urban Cardiology Hub)",
                 qty: 30,
                 unit: "tablets",
                 days: 30,
                 refills: 2,
                 requester: "Dr. A. Patel, MD — Urban Medical Center & Cardiology Hub (Discharge Rx)",
-                note: "NEW DISCHARGE SCRIPT: Replaces prior 20 mg strength. Dispense 40 mg tablets and counsel patient on daily morning weights."
+                note: "Replaces prior 20 mg strength. Dispense 40 mg tablets and counsel patient on daily morning weights."
               },
               {
                 status: "stopped",
-                med: "Furosemide 20 mg Oral Tablet [DISCONTINUE / DO NOT REFILL]",
-                sig: "STOPPED — Superseded by Furosemide 40 mg Oral Tablet at Urban Cardiology Hub discharge",
+                med: "Furosemide 20 mg Oral Tablet (Discontinue / Do Not Refill)",
+                sig: "Stopped — Superseded by Furosemide 40 mg Oral Tablet at Urban Cardiology Hub discharge",
                 qty: 0,
                 unit: "tablets",
                 days: 0,
                 refills: 0,
                 requester: "Dr. A. Patel, MD — Urban Medical Center & Cardiology Hub",
-                note: "STOP ORDER: Deactivate remaining refills of 20 mg tablet to prevent duplicate diuretic therapy."
+                note: "Stop order: deactivate remaining refills of 20 mg tablet."
               }
             ]
           }
@@ -1476,7 +1504,7 @@
             preferredPharmacy: "Valley Care Apothecary — 1090 Hwy 90 West (NCPDP: 4591034)",
             allergies: "Sulfonamides / Sulfa Drugs (Anaphylaxis Risk)",
             outboundMedsHighlight: "Metformin HCl 1000 mg Oral Tablet BID, Glipizide ER 10 mg Oral Tablet, Lisinopril 20 mg Oral Tablet",
-            returnMedsHighlight: "Insulin Glargine 22 Units SubQ Bedtime — NEW DISCHARGE INSULIN (Glipizide discontinued at Urban Center; monitor fasting glucose)",
+            returnMedsHighlight: "Insulin Glargine 22 Units SubQ Bedtime (New Discharge Insulin; Glipizide discontinued at Urban Center)",
             conditionsHighlight: "Uncontrolled Type 2 Diabetes Mellitus with Hyperglycemia (HbA1c 10.4%); Infected Right Plantar Diabetic Foot Ulcer; Stage 3a Chronic Kidney Disease",
             outboundVitals: {
               phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Prior to Wound & Endocrine Referral):",
@@ -1512,9 +1540,9 @@
               "Rosuvastatin 20 mg Oral Tablet — Take 1 tablet daily"
             ],
             returnMedsList: [
-              "Insulin Glargine 100 units/mL — NEW AT DISCHARGE: Inject 22 units subcutaneously at bedtime",
-              "Metformin HCl 500 mg Oral Tablet — DOSE REDUCED (Adjusted from 1000 mg for eGFR 52)",
-              "Amoxicillin-Clavulanate 875-125 mg — NEW AT DISCHARGE: Take 1 tablet every 12 hours for 7 days (Wound care)",
+              "Insulin Glargine 100 units/mL — Inject 22 units subcutaneously at bedtime (New Discharge Order)",
+              "Metformin HCl 500 mg Oral Tablet — Adjusted from 1000 mg for eGFR 52",
+              "Amoxicillin-Clavulanate 875-125 mg — Take 1 tablet every 12 hours for 7 days (Wound care)",
               "Lisinopril 20 mg Oral Tablet — Continue 1 tablet daily"
             ],
             outboundPharmacyOrders: [
@@ -1527,35 +1555,35 @@
                 days: 30,
                 refills: 3,
                 requester: "Dr. Marcus Vance, DO — Mesa Valley Rural Health Clinic",
-                note: "Baseline outpatient glycemic therapy."
+                note: "Outpatient glycemic therapy."
               }
             ],
             returnPharmacyOrders: [
               {
                 status: "active",
-                med: "Insulin Glargine 100 units/mL (3 mL SoloStar Pens) [NEW DISCHARGE RX]",
+                med: "Insulin Glargine 100 units/mL (3 mL SoloStar Pens) (New Discharge Rx)",
                 sig: "Inject 22 units subcutaneously once daily at bedtime (Includes 32G 4mm pen needles)",
                 qty: 15,
                 unit: "mL (1 box of 5 pens)",
                 days: 30,
                 refills: 3,
                 requester: "Dr. R. Lin, MD — Urban Medical Center Endocrinology Consult",
-                note: "NEW DISCHARGE INSULIN: Initiated at Urban Medical Center; provide pen needles and sharps education."
+                note: "Initiated at Urban Medical Center; provide pen needles and sharps education."
               },
               {
                 status: "active",
-                med: "Amoxicillin-Clavulanate 875 mg - 125 mg Oral Tablet [NEW ACUTE RX]",
+                med: "Amoxicillin-Clavulanate 875 mg - 125 mg Oral Tablet (New Acute Rx)",
                 sig: "Take 1 tablet by mouth every 12 hours with food for 7 days (Diabetic foot ulcer)",
                 qty: 14,
                 unit: "tablets",
                 days: 7,
                 refills: 0,
                 requester: "Dr. R. Lin, MD — Urban Medical Center Wound Care",
-                note: "URGENT 7-DAY ANTIBIOTIC COURSE: Severe Sulfa allergy verified (non-sulfonamide regimen)."
+                note: "7-day antibiotic course. Severe Sulfa allergy verified (non-sulfonamide regimen)."
               },
               {
                 status: "active",
-                med: "Metformin HCl 500 mg Oral Tablet [DOSE REDUCED FROM 1000 MG]",
+                med: "Metformin HCl 500 mg Oral Tablet (Reduced from 1000 mg)",
                 sig: "Take 1 tablet (500 mg) by mouth twice daily with meals (Renal dose adjustment for eGFR 52)",
                 qty: 60,
                 unit: "tablets",
@@ -1566,14 +1594,14 @@
               },
               {
                 status: "stopped",
-                med: "Glipizide ER 10 mg Oral Tablet [DISCONTINUE / DO NOT REFILL]",
-                sig: "STOPPED — Discontinued at discharge upon starting Insulin Glargine",
+                med: "Glipizide ER 10 mg Oral Tablet (Discontinue / Do Not Refill)",
+                sig: "Stopped — Discontinued at discharge upon starting Insulin Glargine",
                 qty: 0,
                 unit: "tablets",
                 days: 0,
                 refills: 0,
                 requester: "Dr. R. Lin, MD — Urban Medical Center",
-                note: "STOP ORDER: Cancel active Glipizide refills to prevent severe hypoglycemia."
+                note: "Stop order: cancel active Glipizide refills."
               }
             ]
           },
@@ -1587,7 +1615,7 @@
             preferredPharmacy: "Cornerstone Family Pharmacy — 850 Ranch Rd (NCPDP: 4577821)",
             allergies: "Aspirin (Bronchospasm / Asthma Exacerbation)",
             outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
-            returnMedsHighlight: "Prednisone 40 mg Oral Taper — NEW DISCHARGE STEROID BURST (5-day taper; pulse oximetry & pulmonary follow-up in 72h)",
+            returnMedsHighlight: "Prednisone 40 mg Oral Taper (New 5-Day Discharge Burst; pulse oximetry & pulmonary follow-up in 72h)",
             conditionsHighlight: "Severe COPD with Acute Hypercapnic Exacerbation (SpO2 86% on room air at clinic); Tobacco Dependence (Former Smoker); Osteopenia",
             outboundVitals: {
               phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute COPD Exacerbation):",
@@ -1623,8 +1651,8 @@
               "Amlodipine 5 mg Oral Tablet — Take 1 tablet daily"
             ],
             returnMedsList: [
-              "Prednisone 40 mg Oral Tablet — NEW AT DISCHARGE: Take 40 mg daily x 5 days (Acute COPD flare)",
-              "Doxycycline Hyclate 100 mg Capsule — NEW AT DISCHARGE: Take 1 capsule twice daily for 5 days",
+              "Prednisone 40 mg Oral Tablet — Take 40 mg daily x 5 days (New Discharge Order)",
+              "Doxycycline Hyclate 100 mg Capsule — Take 1 capsule twice daily for 5 days (New Discharge Order)",
               "Tiotropium Bromide 18 mcg Inhalation Capsule — Continue 1 capsule daily",
               "Fluticasone-Salmeterol 250-50 mcg/dose Powder — Continue 1 inhalation twice daily"
             ],
@@ -1644,25 +1672,25 @@
             returnPharmacyOrders: [
               {
                 status: "active",
-                med: "Prednisone 20 mg Oral Tablet [NEW DISCHARGE STEROID BURST]",
+                med: "Prednisone 20 mg Oral Tablet (New Discharge Steroid Burst)",
                 sig: "Take 2 tablets (40 mg) by mouth once daily in the morning with food for 5 days",
                 qty: 10,
                 unit: "tablets",
                 days: 5,
                 refills: 0,
                 requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
-                note: "NEW DISCHARGE RX: Acute COPD exacerbation burst. Complete full 5-day course."
+                note: "Acute COPD exacerbation burst. Complete full 5-day course."
               },
               {
                 status: "active",
-                med: "Doxycycline Hyclate 100 mg Oral Capsule [NEW DISCHARGE ANTIBIOTIC]",
+                med: "Doxycycline Hyclate 100 mg Oral Capsule (New Discharge Antibiotic)",
                 sig: "Take 1 capsule (100 mg) by mouth every 12 hours with a full glass of water for 5 days",
                 qty: 10,
                 unit: "capsules",
                 days: 5,
                 refills: 0,
                 requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
-                note: "NEW DISCHARGE RX: COPD exacerbation antibiotic coverage."
+                note: "COPD exacerbation antibiotic coverage."
               }
             ]
           }
@@ -2142,7 +2170,7 @@
         const medEntries = activeMeds.map((medText, i) => wrapEntry({
           resourceType: "MedicationRequest",
           id: `med-${mvPat.id}-${i + 1}`,
-          status: medText.includes("STOPPED") ? "stopped" : "active",
+          status: medText.toLowerCase().includes("stopped") ? "stopped" : "active",
           intent: "order",
           authoredOn: nowIso,
           subject: { reference: patientEntry.fullUrl, display: mvPat.name },
@@ -2240,7 +2268,7 @@
         medEntries = rec.returnIpsMeds.map((medText, i) => wrapEntry({
           resourceType: "MedicationRequest",
           id: `ips-ret-med-${i + 1}-${crypto.randomUUID().slice(0, 8)}`,
-          status: medText.includes("STOPPED") ? "stopped" : "active",
+          status: medText.toLowerCase().includes("stopped") ? "stopped" : "active",
           intent: "order",
           authoredOn: nowIso,
           subject: { reference: patientEntry.fullUrl, display: currentPatientName },

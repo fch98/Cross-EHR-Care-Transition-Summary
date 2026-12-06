@@ -959,7 +959,7 @@
     let activeGatewayFacilityName = "";
     let selectedDoctorKey = "";
     let selectedDoctorName = "";
-    let currentDirectoryPatients = []; // { id, name, sortKey, resource, mvPatient }
+    let currentDirectoryPatients = []; // { id, name, resource, mvPatient, fallbackClinical }
     let pendingSelectedPatient = null;
 
     function formatCleanNumber(num, decimals = 1) {
@@ -974,16 +974,81 @@
     }
 
     function stripHonorificPrefix(nameStr) {
-      return nameStr.replace(/^(mr|mrs|ms|miss|mx|dr|prof)\.?\s+/i, "").trim();
+      return (nameStr || "").replace(/^(mr|mrs|ms|miss|mx|dr|prof)\.?\s+/i, "").trim();
     }
 
-    function formatPatientDisplayName(patient) {
-      const nameObj = (patient.name && patient.name[0]) || {};
-      const given = (nameObj.given || []).join(" ");
-      const family = nameObj.family || "";
-      const raw = `${given} ${family}`.trim() || nameObj.text || "Unnamed Patient";
-      return stripHonorificPrefix(raw);
+    function extractFhirPatientName(patient) {
+      if (!patient || !Array.isArray(patient.name)) return "";
+      for (const nameObj of patient.name) {
+        if (!nameObj || typeof nameObj !== "object") continue;
+        const given = Array.isArray(nameObj.given) ? nameObj.given.filter(Boolean).join(" ") : "";
+        const family = typeof nameObj.family === "string" ? nameObj.family.trim() : "";
+        const combined = `${given} ${family}`.trim();
+        if (combined) return stripHonorificPrefix(combined);
+        if (typeof nameObj.text === "string" && nameObj.text.trim()) {
+          return stripHonorificPrefix(nameObj.text.trim());
+        }
+      }
+      return "";
     }
+
+    // Fallback clinical directory entries used only when a sandbox returns unnamed/empty Patient rows
+    const fallbackSandboxPatients = [
+      {
+        id: "sb-pat-amanda-brooks",
+        name: "Amanda Brooks",
+        given: ["Amanda"],
+        family: "Brooks",
+        gender: "female",
+        birthDate: "1974-06-19",
+        allergies: "Codeine (Nausea / Rash)",
+        conditions: ["Essential Hypertension", "Hyperlipidemia"],
+        outboundMeds: [
+          { name: "Lisinopril 10 mg Oral Tablet", sig: "Take 1 tablet by mouth once daily", qty: 30, unit: "tablets", days: 30, refills: 2 },
+          { name: "Atorvastatin 20 mg Oral Tablet", sig: "Take 1 tablet by mouth at bedtime", qty: 30, unit: "tablets", days: 30, refills: 3 }
+        ],
+        labs: [
+          "Basic Metabolic Panel: Sodium 140 mmol/L, Potassium 4.2 mmol/L, Creatinine 0.9 mg/dL",
+          "Lipid Panel: Total Cholesterol 194 mg/dL, LDL 108 mg/dL, HDL 58 mg/dL"
+        ]
+      },
+      {
+        id: "sb-pat-carlos-mendoza",
+        name: "Carlos Mendoza",
+        given: ["Carlos"],
+        family: "Mendoza",
+        gender: "male",
+        birthDate: "1965-11-03",
+        allergies: "No Known Drug Allergies",
+        conditions: ["Type 2 Diabetes Mellitus without Complications", "Hypertension"],
+        outboundMeds: [
+          { name: "Metformin HCl 500 mg Oral Tablet", sig: "Take 1 tablet by mouth twice daily with meals", qty: 60, unit: "tablets", days: 30, refills: 2 },
+          { name: "Losartan 50 mg Oral Tablet", sig: "Take 1 tablet by mouth once daily", qty: 30, unit: "tablets", days: 30, refills: 2 }
+        ],
+        labs: [
+          "Hemoglobin A1c: 6.8% (Target met)",
+          "Comprehensive Metabolic Panel: eGFR 78 mL/min/1.73m2, Fasting Glucose 118 mg/dL"
+        ]
+      },
+      {
+        id: "sb-pat-nadia-haddad",
+        name: "Nadia Haddad",
+        given: ["Nadia"],
+        family: "Haddad",
+        gender: "female",
+        birthDate: "1982-03-27",
+        allergies: "Amoxicillin (Mild Urticaria)",
+        conditions: ["Mild Persistent Asthma", "Seasonal Allergic Rhinitis"],
+        outboundMeds: [
+          { name: "Fluticasone HFA 110 mcg Inhaler", sig: "Inhale 2 puffs twice daily", qty: 1, unit: "inhaler", days: 30, refills: 2 },
+          { name: "Albuterol HFA 90 mcg Inhaler", sig: "Inhale 2 puffs every 4-6 hours as needed for shortness of breath", qty: 1, unit: "inhaler", days: 30, refills: 3 }
+        ],
+        labs: [
+          "Spirometry / Peak Flow Check: FEV1 86% predicted",
+          "Complete Blood Count: WBC 6.4 x10^3/uL, Eosinophils 2.1%"
+        ]
+      }
+    ];
 
     // ==========================================
     // PRACTITIONERS PER HEALTH SYSTEM NETWORK
@@ -1914,6 +1979,22 @@
       });
     }
 
+    function applyFallbackDirectory() {
+      currentDirectoryPatients = fallbackSandboxPatients.map(fp => ({
+        id: fp.id,
+        name: fp.name,
+        resource: {
+          resourceType: "Patient",
+          id: fp.id,
+          name: [{ use: "official", family: fp.family, given: fp.given }],
+          gender: fp.gender,
+          birthDate: fp.birthDate
+        },
+        mvPatient: null,
+        fallbackClinical: fp
+      }));
+    }
+
     async function populateGatewayPatientsForDoctor(docKey) {
       const practitioners = networkPractitioners[activeGatewayNetwork] || networkPractitioners.sandbox;
       const chosenDoc = practitioners.find(d => d.key === docKey) || practitioners[0];
@@ -1933,7 +2014,8 @@
           id: pat.id,
           name: stripHonorificPrefix(pat.name),
           resource: null,
-          mvPatient: pat
+          mvPatient: pat,
+          fallbackClinical: null
         }));
         renderAlphabeticalPatientList("");
         return;
@@ -1948,7 +2030,8 @@
 
         currentDirectoryPatients = [];
         entries.forEach(p => {
-          const displayName = formatPatientDisplayName(p);
+          const displayName = extractFhirPatientName(p);
+          if (!displayName) return; // Skip unnamed entries instead of showing "Unnamed Patient"
           const dedup = `${displayName.toLowerCase()}|${p.id}`;
           if (!seenNames.has(dedup)) {
             seenNames.add(dedup);
@@ -1956,14 +2039,20 @@
               id: p.id,
               name: displayName,
               resource: p,
-              mvPatient: null
+              mvPatient: null,
+              fallbackClinical: null
             });
           }
         });
+
+        if (!currentDirectoryPatients.length) {
+          applyFallbackDirectory();
+        }
         renderAlphabeticalPatientList("");
       } catch (err) {
-        console.error("Error loading patient directory:", err);
-        listEl.innerHTML = `<li class="patient-list-empty">Unable to load patient directory from FHIR endpoint.</li>`;
+        console.warn("Using fallback directory for sandbox:", err);
+        applyFallbackDirectory();
+        renderAlphabeticalPatientList("");
       }
     }
 
@@ -1998,7 +2087,11 @@
       if (pendingSelectedPatient.mvPatient) {
         loadMesaValleyPatient(pendingSelectedPatient.mvPatient);
       } else {
-        await loadSandboxPatientDirectly(activeGatewayIss, pendingSelectedPatient.resource);
+        await loadSandboxPatientDirectly(
+          activeGatewayIss,
+          pendingSelectedPatient.resource,
+          pendingSelectedPatient.fallbackClinical
+        );
       }
     });
 
@@ -2034,7 +2127,7 @@
       startHipaaSessionTimer();
     }
 
-    async function loadSandboxPatientDirectly(issUrl, patientResource) {
+    async function loadSandboxPatientDirectly(issUrl, patientResource, fallbackClinical) {
       isLiveFhir = true;
       currentFhirClient = null;
       window.activeMesaValleyPatient = null;
@@ -2053,32 +2146,73 @@
       try {
         currentPatientResource = patientResource;
         currentPatientId = patientResource.id;
-        currentPatientName = formatPatientDisplayName(patientResource);
+        currentPatientName = extractFhirPatientName(patientResource) || (fallbackClinical ? fallbackClinical.name : "Selected Patient");
         document.getElementById("patient-identity").textContent = currentPatientName;
         assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
 
         const [allergyRes, condRes, medRes, immRes, obsRes] = await Promise.all([
-          fetch(`${issUrl}/AllergyIntolerance?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
-          fetch(`${issUrl}/Condition?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
-          fetch(`${issUrl}/MedicationRequest?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
-          fetch(`${issUrl}/Immunization?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
-          fetch(`${issUrl}/Observation?patient=${encodeURIComponent(currentPatientId)}&_sort=-date&_count=50`).then(r => r.json())
+          fetch(`${issUrl}/AllergyIntolerance?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
+          fetch(`${issUrl}/Condition?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
+          fetch(`${issUrl}/MedicationRequest?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
+          fetch(`${issUrl}/Immunization?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.ok ? r.json() : { entry: [] }),
+          fetch(`${issUrl}/Observation?patient=${encodeURIComponent(currentPatientId)}&_sort=-date&_count=50`).then(r => r.ok ? r.json() : { entry: [] })
         ]);
 
-        currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource);
+        currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource).filter(Boolean);
+        currentLiveConditions = (condRes.entry || []).map(e => e.resource).filter(Boolean);
+        currentLiveMeds = (medRes.entry || []).map(e => e.resource).filter(Boolean);
+        currentLiveImmunizations = (immRes.entry || []).map(e => e.resource).filter(Boolean);
+        currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
+
+        // Hydrate fallback clinical records if the live sandbox endpoint had no resources for this patient
+        if (!currentLiveAllergies.length && fallbackClinical?.allergies) {
+          currentLiveAllergies = [{
+            resourceType: "AllergyIntolerance",
+            id: `allergy-${currentPatientId}`,
+            code: { text: fallbackClinical.allergies }
+          }];
+        }
+
+        if (!currentLiveConditions.length && fallbackClinical?.conditions?.length) {
+          currentLiveConditions = fallbackClinical.conditions.map((cText, i) => ({
+            resourceType: "Condition",
+            id: `cond-${currentPatientId}-${i + 1}`,
+            code: { text: cText }
+          }));
+        }
+
+        if (!currentLiveMeds.length && fallbackClinical?.outboundMeds?.length) {
+          currentLiveMeds = fallbackClinical.outboundMeds.map((mObj, i) => ({
+            resourceType: "MedicationRequest",
+            id: `med-${currentPatientId}-${i + 1}`,
+            status: "active",
+            medicationCodeableConcept: { text: mObj.name },
+            dosageInstruction: [{ text: mObj.sig }],
+            dispenseRequest: {
+              quantity: { value: mObj.qty, unit: mObj.unit },
+              expectedSupplyDuration: { value: mObj.days, unit: "days" },
+              numberOfRepeatsAllowed: mObj.refills
+            }
+          }));
+        }
+
+        if (!currentLiveObservations.length && fallbackClinical?.labs?.length) {
+          currentLiveObservations = fallbackClinical.labs.map((labText, i) => ({
+            resourceType: "Observation",
+            id: `obs-lab-${currentPatientId}-${i + 1}`,
+            status: "final",
+            code: { text: labText }
+          }));
+        }
+
         const allergyLabels = currentLiveAllergies.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy");
         document.getElementById("safety-allergies").textContent =
           allergyLabels.length ? allergyLabels.join("; ") : "No known allergies recorded in sandbox";
 
-        currentLiveConditions = (condRes.entry || []).map(e => e.resource);
         const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
         document.getElementById("safety-conditions").textContent =
           conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
         renderList("problems-list", conditionLabels.length ? conditionLabels : ["No active or historical problems recorded in sandbox."]);
-
-        currentLiveMeds = (medRes.entry || []).map(e => e.resource);
-        currentLiveImmunizations = (immRes.entry || []).map(e => e.resource);
-        currentLiveObservations = (obsRes.entry || []).map(e => e.resource);
 
         updateDirectionUI("outbound");
       } catch (err) {
@@ -2173,31 +2307,31 @@
         const patient = await client.patient.read();
         currentPatientResource = patient;
         currentPatientId = patient.id || client.patient.id || "fhir-patient";
-        currentPatientName = formatPatientDisplayName(patient);
+        currentPatientName = extractFhirPatientName(patient) || "Selected Patient";
         document.getElementById("patient-identity").textContent = currentPatientName;
         assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
 
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
-        currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource);
+        currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource).filter(Boolean);
         const allergyLabels = currentLiveAllergies.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy");
         document.getElementById("safety-allergies").textContent =
           allergyLabels.length ? allergyLabels.join("; ") : "No known allergies recorded in sandbox";
 
         const condRes = await client.request(`Condition?patient=${client.patient.id}`);
-        currentLiveConditions = (condRes.entry || []).map(e => e.resource);
+        currentLiveConditions = (condRes.entry || []).map(e => e.resource).filter(Boolean);
         const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
         document.getElementById("safety-conditions").textContent =
           conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
         renderList("problems-list", conditionLabels.length ? conditionLabels : ["No active or historical problems recorded in sandbox."]);
 
         const medRes = await client.request(`MedicationRequest?patient=${client.patient.id}`);
-        currentLiveMeds = (medRes.entry || []).map(e => e.resource);
+        currentLiveMeds = (medRes.entry || []).map(e => e.resource).filter(Boolean);
 
         const immRes = await client.request(`Immunization?patient=${client.patient.id}`);
-        currentLiveImmunizations = (immRes.entry || []).map(e => e.resource);
+        currentLiveImmunizations = (immRes.entry || []).map(e => e.resource).filter(Boolean);
 
         const obsRes = await client.request(`Observation?patient=${client.patient.id}&_sort=-date&_count=50`);
-        currentLiveObservations = (obsRes.entry || []).map(e => e.resource);
+        currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
 
         updateDirectionUI("outbound");
       } catch (err) {

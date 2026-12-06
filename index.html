@@ -723,7 +723,7 @@
         </div>
       </div>
 
-      <!-- Step 3: 6-Item SMART OAuth Scope Approval (All Health Systems) -->
+      <!-- Step 3: 6-Item SMART OAuth Scope Approval (Identical Across All Health Systems) -->
       <div id="gw-step-approve" class="hidden">
         <h2>Authorize App Launch</h2>
         <p class="desc">
@@ -959,7 +959,7 @@
     let activeGatewayFacilityName = "";
     let selectedDoctorKey = "";
     let selectedDoctorName = "";
-    let currentDirectoryPatients = []; // { id, name, resource, mvPatient }
+    let currentDirectoryPatients = []; // { id, name, sortKey, resource, mvPatient }
     let pendingSelectedPatient = null;
 
     function formatCleanNumber(num, decimals = 1) {
@@ -973,12 +973,16 @@
       return text.replace(/\d+\.\d{2,}/g, match => formatCleanNumber(parseFloat(match), 1));
     }
 
+    function stripHonorificPrefix(nameStr) {
+      return nameStr.replace(/^(mr|mrs|ms|miss|mx|dr|prof)\.?\s+/i, "").trim();
+    }
+
     function formatPatientDisplayName(patient) {
       const nameObj = (patient.name && patient.name[0]) || {};
       const given = (nameObj.given || []).join(" ");
       const family = nameObj.family || "";
-      const full = `${given} ${family}`.trim();
-      return full || nameObj.text || "Unnamed Patient";
+      const raw = `${given} ${family}`.trim() || nameObj.text || "Unnamed Patient";
+      return stripHonorificPrefix(raw);
     }
 
     // ==========================================
@@ -1723,7 +1727,7 @@
     // ==========================================
     // BACKGROUND 5-MINUTE APP TAB INACTIVITY LOGOFF
     // ==========================================
-    const HIPAA_TIMEOUT_MS = 300000; // 5 minutes of no activity on this tab
+    const HIPAA_TIMEOUT_MS = 300000;
     let inactivityTimeoutId = null;
     let lastActiveTimestamp = Date.now();
     let activeTimeoutDurationMs = HIPAA_TIMEOUT_MS;
@@ -1892,7 +1896,7 @@
         return;
       }
 
-      // Render strictly patient names only (zero PHI prior to authorization)
+      // Strictly clean patient names only (zero prefixes, zero gender, zero age/PHI)
       sorted.forEach(item => {
         const li = document.createElement("li");
         li.className = "patient-pick-item";
@@ -1927,7 +1931,7 @@
         const docObj = mesaValleyRoster[docKey] || mesaValleyRoster.dr_jenkins;
         currentDirectoryPatients = docObj.patients.map(pat => ({
           id: pat.id,
-          name: pat.name,
+          name: stripHonorificPrefix(pat.name),
           resource: null,
           mvPatient: pat
         }));
@@ -2001,7 +2005,7 @@
     function loadMesaValleyPatient(pat) {
       isLiveFhir = false;
       currentFhirClient = null;
-      currentPatientName = pat.name;
+      currentPatientName = stripHonorificPrefix(pat.name);
       currentPatientId = pat.id;
       window.activeMesaValleyPatient = pat;
 
@@ -2017,8 +2021,8 @@
       sessionStorage.setItem("selectedFacility", facilityName);
 
       activeFacilityLabel.textContent = `Connected: ${facilityName}`;
-      document.getElementById("patient-identity").textContent = pat.name;
-      assignPharmaciesForPatient(pat.name, pat.id, pat.preferredPharmacy);
+      document.getElementById("patient-identity").textContent = currentPatientName;
+      assignPharmaciesForPatient(currentPatientName, pat.id, pat.preferredPharmacy);
       document.getElementById("safety-allergies").textContent = pat.allergies;
       document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
 
@@ -2310,7 +2314,7 @@
           status: medText.toLowerCase().includes("stopped") ? "stopped" : "active",
           intent: "order",
           authoredOn: nowIso,
-          subject: { reference: patientEntry.fullUrl, display: mvPat.name },
+          subject: { reference: patientEntry.fullUrl, display: currentPatientName },
           medicationCodeableConcept: { text: medText }
         }));
 
@@ -2583,7 +2587,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Unified Practitioner Gateway, Alphabetical Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Unified Practitioner Gateway, Alphabetical Name-Only Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }

@@ -101,7 +101,7 @@
       color: var(--text);
     }
 
-    select, input[type="password"], input[type="text"] {
+    select, input[type="password"], input[type="text"], input[type="search"] {
       width: 100%;
       padding: 10px 12px;
       font-size: 0.95rem;
@@ -246,13 +246,13 @@
       color: var(--amber-text);
     }
 
-    /* Mesa Valley Portal Styles */
-    .mv-portal-box {
-      max-width: 560px;
+    /* Unified EHR Gateway Portal Styles */
+    .ehr-portal-box {
+      max-width: 580px;
       margin: 12px auto;
     }
 
-    .mv-badge {
+    .ehr-badge {
       display: inline-block;
       background: #e0f2fe;
       color: #0369a1;
@@ -268,14 +268,16 @@
     .patient-pick-list {
       list-style: none;
       padding: 0;
-      margin: 12px 0 18px;
+      margin: 8px 0 18px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      overflow: hidden;
+      max-height: 320px;
+      overflow-y: auto;
+      background: #fff;
     }
 
     .patient-pick-item {
-      padding: 14px 16px;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
@@ -297,6 +299,13 @@
       font-weight: 600;
       font-size: 0.98rem;
       color: var(--primary);
+    }
+
+    .patient-list-empty {
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
     }
 
     .scope-list {
@@ -652,16 +661,16 @@
 
       <label for="facility-select">Participating Health System / Endpoint (A–Z)</label>
       <select id="facility-select">
-        <option value="mesa_valley_custom" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
+        <option value="mesa_valley_custom" data-network="mesa_valley" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-network="metro" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
           Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Regional SMART on FHIR R4 Sandbox">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox">
           Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-network="urban" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
           Urban Medical Center &amp; Cardiology Hub (Epic FHIR)
         </option>
       </select>
@@ -677,48 +686,48 @@
       <div id="health-status" class="health-status"></div>
     </section>
 
-    <!-- VIEW 1B: MESA VALLEY CLINICIAN & PATIENT LAUNCH (ONLY FOR MESA VALLEY) -->
-    <section id="mesa-valley-portal" class="card mv-portal-box hidden">
-      <div class="mv-badge">Mesa Valley Rural Health Clinic — SMART on FHIR Gateway</div>
+    <!-- VIEW 1B: UNIFIED SMART ON FHIR GATEWAY (ALL HEALTH SYSTEMS) -->
+    <section id="ehr-gateway-portal" class="card ehr-portal-box hidden">
+      <div id="gateway-badge" class="ehr-badge">SMART on FHIR Gateway</div>
 
-      <!-- Step 1: Mesa Valley Practitioner Login -->
-      <div id="mv-step-doctor">
-        <h2>Mesa Valley Practitioner Login</h2>
-        <p class="desc">Select your Mesa Valley attending clinician profile to view your assigned outpatient roster.</p>
+      <!-- Step 1: Practitioner Login Dropdown -->
+      <div id="gw-step-doctor">
+        <h2 id="gw-doctor-heading">Practitioner Login</h2>
+        <p class="desc">Select your attending clinician profile to access the patient directory.</p>
 
-        <label for="mv-doctor-select">Practitioner</label>
-        <select id="mv-doctor-select">
-          <option value="dr_jenkins">Dr. Sarah Jenkins, MD — Rural Family &amp; Internal Medicine</option>
-          <option value="dr_vance">Dr. Marcus Vance, DO — Cardiopulmonary &amp; Chronic Care</option>
-        </select>
+        <label for="gw-doctor-select">Practitioner</label>
+        <select id="gw-doctor-select"></select>
 
-        <label for="mv-doctor-pass">Password</label>
-        <input type="password" id="mv-doctor-pass" value="••••••••••••" readonly />
+        <label for="gw-doctor-pass">Password</label>
+        <input type="password" id="gw-doctor-pass" value="••••••••••••" readonly />
         <div class="helper-note">SMART App Launch OAuth 2.0 Practitioner Authentication</div>
 
         <div class="btn-row">
-          <button id="btn-mv-doctor-login" class="btn-green" type="button">Login</button>
-          <button id="btn-mv-back-home" class="btn-secondary" type="button">Cancel</button>
+          <button id="btn-gw-doctor-login" class="btn-green" type="button">Login</button>
+          <button id="btn-gw-back-home" class="btn-secondary" type="button">Cancel</button>
         </div>
       </div>
 
-      <!-- Step 2: Mesa Valley Patient Picker (No Upfront PHI) -->
-      <div id="mv-step-patient" class="hidden">
+      <!-- Step 2: Searchable Alphabetical Patient List (Names Only — Zero PHI) -->
+      <div id="gw-step-patient" class="hidden">
         <h2>Select Patient</h2>
-        <p class="desc" id="mv-doctor-subtitle">Assigned Clinic Roster</p>
+        <p class="desc" id="gw-doctor-subtitle">Select a patient name (A–Z) to request chart authorization:</p>
 
-        <ul id="mv-patient-list" class="patient-pick-list"></ul>
+        <label for="gw-patient-search">Search Patient by Name</label>
+        <input type="search" id="gw-patient-search" placeholder="Type patient name to filter..." autocomplete="off" />
+
+        <ul id="gw-patient-list" class="patient-pick-list"></ul>
 
         <div class="btn-row">
-          <button id="btn-mv-change-doc" class="btn-secondary" type="button">← Switch Practitioner</button>
+          <button id="btn-gw-change-doc" class="btn-secondary" type="button">← Switch Practitioner</button>
         </div>
       </div>
 
-      <!-- Step 3: Mesa Valley SMART OAuth Scope Approval -->
-      <div id="mv-step-approve" class="hidden">
+      <!-- Step 3: 6-Item SMART OAuth Scope Approval (All Health Systems) -->
+      <div id="gw-step-approve" class="hidden">
         <h2>Authorize App Launch</h2>
         <p class="desc">
-          <strong>Cross-EHR Care Transition Summary</strong> is requesting read-only SMART on FHIR permission for <strong id="mv-approve-patient-name">Selected Patient</strong>:
+          <strong>Cross-EHR Care Transition Summary</strong> is requesting read-only SMART on FHIR permission for <strong id="gw-approve-patient-name">Selected Patient</strong>:
         </p>
         <ul class="scope-list">
           <li><strong>Patient demographics</strong> (<code>Patient</code>) — Read name, date of birth, and sex for chart identification</li>
@@ -729,8 +738,8 @@
           <li><strong>Practitioner profile</strong> (<code>openid fhirUser</code>) — Read launching clinician identity</li>
         </ul>
         <div class="btn-row">
-          <button id="btn-mv-deny" class="btn-danger-outline" type="button">Deny</button>
-          <button id="btn-mv-approve" class="btn-green" type="button">Approve</button>
+          <button id="btn-gw-deny" class="btn-danger-outline" type="button">Deny</button>
+          <button id="btn-gw-approve" class="btn-green" type="button">Approve</button>
         </div>
       </div>
     </section>
@@ -743,7 +752,6 @@
           <div id="active-facility-label" class="badge-context">Connected: Mesa Valley Rural Health Clinic</div>
         </div>
         <div class="btn-row">
-          <button id="btn-back-to-roster" class="btn-secondary hidden" type="button">← Back to Patient Roster</button>
           <div class="toggle-group">
             <button id="btn-outbound" class="toggle-btn active" type="button">1. Outbound Referral / Transfer</button>
             <button id="btn-return" class="toggle-btn" type="button">2. Discharge / Return Handoff</button>
@@ -916,7 +924,7 @@
 
   <script>
     const launchView = document.getElementById("launch-view");
-    const mesaValleyPortal = document.getElementById("mesa-valley-portal");
+    const ehrGatewayPortal = document.getElementById("ehr-gateway-portal");
     const summaryView = document.getElementById("summary-view");
     const facilitySelect = document.getElementById("facility-select");
     const pharmacySelect = document.getElementById("pharmacy-select");
@@ -924,12 +932,12 @@
     const customPharmacyInput = document.getElementById("custom-pharmacy-input");
     const activeFacilityLabel = document.getElementById("active-facility-label");
     const transferBanner = document.getElementById("transfer-banner");
-    const btnBackToRoster = document.getElementById("btn-back-to-roster");
     const btnOutbound = document.getElementById("btn-outbound");
     const btnReturn = document.getElementById("btn-return");
     const errorBox = document.getElementById("oauth-error-box");
     const warningBox = document.getElementById("timeout-warning-box");
     const sessionActionBar = document.getElementById("session-action-bar");
+    const gwPatientSearch = document.getElementById("gw-patient-search");
 
     let currentMode = "outbound";
     let isLiveFhir = false;
@@ -944,9 +952,15 @@
     let currentLiveMeds = [];
     let currentLiveImmunizations = [];
     let currentLiveObservations = [];
-    let selectedMesaValleyPatientKey = null;
-    let selectedMesaValleyDoctorKey = "dr_jenkins";
-    let selectedMesaValleyDoctorName = "";
+
+    // Gateway state for all health systems
+    let activeGatewayNetwork = "mesa_valley";
+    let activeGatewayIss = "";
+    let activeGatewayFacilityName = "";
+    let selectedDoctorKey = "";
+    let selectedDoctorName = "";
+    let currentDirectoryPatients = []; // { id, name, resource, mvPatient }
+    let pendingSelectedPatient = null;
 
     function formatCleanNumber(num, decimals = 1) {
       if (typeof num !== "number" || Number.isNaN(num)) return num;
@@ -958,6 +972,36 @@
       if (typeof text !== "string") return text;
       return text.replace(/\d+\.\d{2,}/g, match => formatCleanNumber(parseFloat(match), 1));
     }
+
+    function formatPatientDisplayName(patient) {
+      const nameObj = (patient.name && patient.name[0]) || {};
+      const given = (nameObj.given || []).join(" ");
+      const family = nameObj.family || "";
+      const full = `${given} ${family}`.trim();
+      return full || nameObj.text || "Unnamed Patient";
+    }
+
+    // ==========================================
+    // PRACTITIONERS PER HEALTH SYSTEM NETWORK
+    // ==========================================
+    const networkPractitioners = {
+      mesa_valley: [
+        { key: "dr_jenkins", name: "Dr. Sarah Jenkins, MD", specialty: "Rural Family & Internal Medicine" },
+        { key: "dr_vance", name: "Dr. Marcus Vance, DO", specialty: "Cardiopulmonary & Chronic Care" }
+      ],
+      metro: [
+        { key: "metro_doc_1", name: "Dr. Hannah Morales, MD", specialty: "Outpatient Internal Medicine & Transitions" },
+        { key: "metro_doc_2", name: "Dr. Kevin Okafor, DO", specialty: "Post-Acute & Continuity Care" }
+      ],
+      sandbox: [
+        { key: "sb_doc_1", name: "Dr. Claire Bennett, MD", specialty: "Attending Care Transition Clinician" },
+        { key: "sb_doc_2", name: "Dr. Raj Patel, MD", specialty: "Inpatient & Ambulatory Medicine" }
+      ],
+      urban: [
+        { key: "urban_doc_1", name: "Dr. Anita Patel, MD", specialty: "Cardiology & Acute Care Hub" },
+        { key: "urban_doc_2", name: "Dr. Robert Lin, MD", specialty: "Endocrinology & Hospital Medicine" }
+      ]
+    };
 
     // ==========================================
     // PER-PATIENT & PER-NETWORK PHARMACY ASSIGNMENTS
@@ -1473,6 +1517,95 @@
         specialty: "Cardiopulmonary & Chronic Care",
         patients: [
           {
+            id: "mv-pat-david-chen",
+            name: "David Chen",
+            given: ["David"],
+            family: "Chen",
+            gender: "male",
+            birthDate: "1957-02-14",
+            preferredPharmacy: "Cornerstone Family Pharmacy — 850 Ranch Rd (NCPDP: 4577821)",
+            allergies: "Aspirin (Bronchospasm / Asthma Exacerbation)",
+            outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
+            returnMedsHighlight: "Prednisone 40 mg Oral Taper (New 5-Day Discharge Burst; pulse oximetry & pulmonary follow-up in 72h)",
+            conditionsHighlight: "Severe COPD with Acute Hypercapnic Exacerbation (SpO2 86% on room air at clinic); Tobacco Dependence (Former Smoker); Osteopenia",
+            outboundVitals: {
+              phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute COPD Exacerbation):",
+              bp: { val: "146/86 mmHg", date: "Nov 28, 2026 (Clinic Triage)" },
+              hr: { val: "104 bpm", date: "Nov 28, 2026 (Clinic Triage)" },
+              spo2: { val: "86% on room air", date: "Nov 28, 2026 (Clinic Triage — Hypoxemic)" },
+              weight: { val: "154.2 lbs", date: "Nov 28, 2026 (Clinic Weigh-In)" },
+              labs: [
+                "Pulse Oximetry & Peak Flow: SpO2 86% on room air (improved to 92% on 2L nasal cannula); Peak flow 52% predicted",
+                "Chest X-Ray (Clinic): Hyperinflated lung fields without focal lobar consolidation"
+              ]
+            },
+            returnVitals: {
+              phaseNote: "Discharge / Return Vitals & Labs (Urban Medical Center — Post-Bronchodilator & Steroid Stabilization):",
+              bp: { val: "128/78 mmHg", date: "Nov 30, 2026 (Discharge Triage)" },
+              hr: { val: "80 bpm", date: "Nov 30, 2026 (Discharge Triage)" },
+              spo2: { val: "94% on room air", date: "Nov 30, 2026 (Discharge Triage — Stabilized)" },
+              weight: { val: "154.5 lbs", date: "Nov 30, 2026 (Discharge Weigh-In)" },
+              labs: [
+                "Discharge Venous/Capillary Gas & SpO2: SpO2 94% on room air; mild compensated CO2 retention resolved to baseline",
+                "Discharge Follow-Up: Pulmonary clinic check & home pulse oximetry monitoring within 72 hours"
+              ]
+            },
+            problems: [
+              "Severe Chronic Obstructive Pulmonary Disease (COPD) — Acute Exacerbation",
+              "Acute Hypoxemia (Baseline SpO2 92% on room air)",
+              "Essential Hypertension"
+            ],
+            outboundMedsList: [
+              "Tiotropium Bromide 18 mcg Inhalation Capsule — Inhale contents of 1 capsule daily",
+              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — 1 inhalation twice daily",
+              "Albuterol Sulfate HFA 90 mcg Inhaler — 2 puffs every 4 hours as needed for wheezing",
+              "Amlodipine 5 mg Oral Tablet — Take 1 tablet daily"
+            ],
+            returnMedsList: [
+              "Prednisone 40 mg Oral Tablet — Take 40 mg daily x 5 days (New Discharge Order)",
+              "Doxycycline Hyclate 100 mg Capsule — Take 1 capsule twice daily for 5 days (New Discharge Order)",
+              "Tiotropium Bromide 18 mcg Inhalation Capsule — Continue 1 capsule daily",
+              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — Continue 1 inhalation twice daily"
+            ],
+            outboundPharmacyOrders: [
+              {
+                status: "active",
+                med: "Tiotropium Bromide 18 mcg Inhalation Capsule",
+                sig: "Inhale contents of 1 capsule via HandiHaler once daily",
+                qty: 30,
+                unit: "capsules",
+                days: 30,
+                refills: 3,
+                requester: "Dr. Marcus Vance, DO — Mesa Valley Rural Health Clinic",
+                note: "Maintenance COPD bronchodilator."
+              }
+            ],
+            returnPharmacyOrders: [
+              {
+                status: "active",
+                med: "Prednisone 20 mg Oral Tablet (New Discharge Steroid Burst)",
+                sig: "Take 2 tablets (40 mg) by mouth once daily in the morning with food for 5 days",
+                qty: 10,
+                unit: "tablets",
+                days: 5,
+                refills: 0,
+                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
+                note: "Acute COPD exacerbation burst. Complete full 5-day course."
+              },
+              {
+                status: "active",
+                med: "Doxycycline Hyclate 100 mg Oral Capsule (New Discharge Antibiotic)",
+                sig: "Take 1 capsule (100 mg) by mouth every 12 hours with a full glass of water for 5 days",
+                qty: 10,
+                unit: "capsules",
+                days: 5,
+                refills: 0,
+                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
+                note: "COPD exacerbation antibiotic coverage."
+              }
+            ]
+          },
+          {
             id: "mv-pat-elena-rostova",
             name: "Elena Rostova",
             given: ["Elena"],
@@ -1580,95 +1713,6 @@
                 refills: 0,
                 requester: "Dr. R. Lin, MD — Urban Medical Center",
                 note: "Stop order: cancel active Glipizide refills."
-              }
-            ]
-          },
-          {
-            id: "mv-pat-david-chen",
-            name: "David Chen",
-            given: ["David"],
-            family: "Chen",
-            gender: "male",
-            birthDate: "1957-02-14",
-            preferredPharmacy: "Cornerstone Family Pharmacy — 850 Ranch Rd (NCPDP: 4577821)",
-            allergies: "Aspirin (Bronchospasm / Asthma Exacerbation)",
-            outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
-            returnMedsHighlight: "Prednisone 40 mg Oral Taper (New 5-Day Discharge Burst; pulse oximetry & pulmonary follow-up in 72h)",
-            conditionsHighlight: "Severe COPD with Acute Hypercapnic Exacerbation (SpO2 86% on room air at clinic); Tobacco Dependence (Former Smoker); Osteopenia",
-            outboundVitals: {
-              phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute COPD Exacerbation):",
-              bp: { val: "146/86 mmHg", date: "Nov 28, 2026 (Clinic Triage)" },
-              hr: { val: "104 bpm", date: "Nov 28, 2026 (Clinic Triage)" },
-              spo2: { val: "86% on room air", date: "Nov 28, 2026 (Clinic Triage — Hypoxemic)" },
-              weight: { val: "154.2 lbs", date: "Nov 28, 2026 (Clinic Weigh-In)" },
-              labs: [
-                "Pulse Oximetry & Peak Flow: SpO2 86% on room air (improved to 92% on 2L nasal cannula); Peak flow 52% predicted",
-                "Chest X-Ray (Clinic): Hyperinflated lung fields without focal lobar consolidation"
-              ]
-            },
-            returnVitals: {
-              phaseNote: "Discharge / Return Vitals & Labs (Urban Medical Center — Post-Bronchodilator & Steroid Stabilization):",
-              bp: { val: "128/78 mmHg", date: "Nov 30, 2026 (Discharge Triage)" },
-              hr: { val: "80 bpm", date: "Nov 30, 2026 (Discharge Triage)" },
-              spo2: { val: "94% on room air", date: "Nov 30, 2026 (Discharge Triage — Stabilized)" },
-              weight: { val: "154.5 lbs", date: "Nov 30, 2026 (Discharge Weigh-In)" },
-              labs: [
-                "Discharge Venous/Capillary Gas & SpO2: SpO2 94% on room air; mild compensated CO2 retention resolved to baseline",
-                "Discharge Follow-Up: Pulmonary clinic check & home pulse oximetry monitoring within 72 hours"
-              ]
-            },
-            problems: [
-              "Severe Chronic Obstructive Pulmonary Disease (COPD) — Acute Exacerbation",
-              "Acute Hypoxemia (Baseline SpO2 92% on room air)",
-              "Essential Hypertension"
-            ],
-            outboundMedsList: [
-              "Tiotropium Bromide 18 mcg Inhalation Capsule — Inhale contents of 1 capsule daily",
-              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — 1 inhalation twice daily",
-              "Albuterol Sulfate HFA 90 mcg Inhaler — 2 puffs every 4 hours as needed for wheezing",
-              "Amlodipine 5 mg Oral Tablet — Take 1 tablet daily"
-            ],
-            returnMedsList: [
-              "Prednisone 40 mg Oral Tablet — Take 40 mg daily x 5 days (New Discharge Order)",
-              "Doxycycline Hyclate 100 mg Capsule — Take 1 capsule twice daily for 5 days (New Discharge Order)",
-              "Tiotropium Bromide 18 mcg Inhalation Capsule — Continue 1 capsule daily",
-              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — Continue 1 inhalation twice daily"
-            ],
-            outboundPharmacyOrders: [
-              {
-                status: "active",
-                med: "Tiotropium Bromide 18 mcg Inhalation Capsule",
-                sig: "Inhale contents of 1 capsule via HandiHaler once daily",
-                qty: 30,
-                unit: "capsules",
-                days: 30,
-                refills: 3,
-                requester: "Dr. Marcus Vance, DO — Mesa Valley Rural Health Clinic",
-                note: "Maintenance COPD bronchodilator."
-              }
-            ],
-            returnPharmacyOrders: [
-              {
-                status: "active",
-                med: "Prednisone 20 mg Oral Tablet (New Discharge Steroid Burst)",
-                sig: "Take 2 tablets (40 mg) by mouth once daily in the morning with food for 5 days",
-                qty: 10,
-                unit: "tablets",
-                days: 5,
-                refills: 0,
-                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
-                note: "Acute COPD exacerbation burst. Complete full 5-day course."
-              },
-              {
-                status: "active",
-                med: "Doxycycline Hyclate 100 mg Oral Capsule (New Discharge Antibiotic)",
-                sig: "Take 1 capsule (100 mg) by mouth every 12 hours with a full glass of water for 5 days",
-                qty: 10,
-                unit: "capsules",
-                days: 5,
-                refills: 0,
-                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
-                note: "COPD exacerbation antibiotic coverage."
               }
             ]
           }
@@ -1799,90 +1843,158 @@
     }
 
     // ==========================================
-    // MESA VALLEY PORTAL FLOW & BACK TO ROSTER
+    // UNIFIED GATEWAY PORTAL FLOW (ALL HEALTH SYSTEMS)
     // ==========================================
-    function renderMesaValleyRosterForDoctor(docKey) {
-      const docObj = mesaValleyRoster[docKey];
-      if (!docObj) return;
-      selectedMesaValleyDoctorKey = docKey;
-      selectedMesaValleyDoctorName = docObj.doctorName;
+    function openUnifiedGateway(networkKey, iss, facilityName) {
+      activeGatewayNetwork = networkKey;
+      activeGatewayIss = iss;
+      activeGatewayFacilityName = facilityName;
 
-      document.getElementById("mv-doctor-subtitle").textContent =
-        `Attending Clinician: ${docObj.doctorName} (${docObj.specialty}) — Click a patient name to launch chart:`;
+      errorBox.style.display = "none";
+      warningBox.style.display = "none";
+      launchView.classList.add("hidden");
+      summaryView.classList.add("hidden");
+      ehrGatewayPortal.classList.remove("hidden");
 
-      const listEl = document.getElementById("mv-patient-list");
+      const shortTitle = facilityName.split("(")[0].trim();
+      document.getElementById("gateway-badge").textContent = `${shortTitle} — SMART on FHIR Gateway`;
+      document.getElementById("gw-doctor-heading").textContent = `${shortTitle} Practitioner Login`;
+
+      const docSelect = document.getElementById("gw-doctor-select");
+      docSelect.innerHTML = "";
+      const practitioners = networkPractitioners[networkKey] || networkPractitioners.sandbox;
+      practitioners.forEach(doc => {
+        const opt = document.createElement("option");
+        opt.value = doc.key;
+        opt.textContent = `${doc.name} — ${doc.specialty}`;
+        docSelect.appendChild(opt);
+      });
+
+      document.getElementById("gw-step-doctor").classList.remove("hidden");
+      document.getElementById("gw-step-patient").classList.add("hidden");
+      document.getElementById("gw-step-approve").classList.add("hidden");
+    }
+
+    function renderAlphabeticalPatientList(filterText = "") {
+      const listEl = document.getElementById("gw-patient-list");
       listEl.innerHTML = "";
 
-      docObj.patients.forEach((pat, idx) => {
+      const query = filterText.trim().toLowerCase();
+      const sorted = [...currentDirectoryPatients]
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
+        .filter(item => !query || item.name.toLowerCase().includes(query));
+
+      if (!sorted.length) {
+        const emptyLi = document.createElement("li");
+        emptyLi.className = "patient-list-empty";
+        emptyLi.textContent = query ? `No patients matching "${filterText}".` : "No patients returned from endpoint.";
+        listEl.appendChild(emptyLi);
+        return;
+      }
+
+      // Render strictly patient names only (zero PHI prior to authorization)
+      sorted.forEach(item => {
         const li = document.createElement("li");
         li.className = "patient-pick-item";
         li.innerHTML = `
-          <span class="patient-pick-name">${pat.name}</span>
+          <span class="patient-pick-name">${item.name}</span>
           <span style="font-size: 0.85rem; color: var(--primary); font-weight: 600;">Select →</span>
         `;
         li.addEventListener("click", () => {
-          selectedMesaValleyPatientKey = { docKey, idx };
-          document.getElementById("mv-approve-patient-name").textContent = pat.name;
-          document.getElementById("mv-step-patient").classList.add("hidden");
-          document.getElementById("mv-step-approve").classList.remove("hidden");
+          pendingSelectedPatient = item;
+          document.getElementById("gw-approve-patient-name").textContent = item.name;
+          document.getElementById("gw-step-patient").classList.add("hidden");
+          document.getElementById("gw-step-approve").classList.remove("hidden");
         });
         listEl.appendChild(li);
       });
     }
 
-    function openMesaValleyPortal(jumpToRoster = false) {
-      errorBox.style.display = "none";
-      warningBox.style.display = "none";
-      launchView.classList.add("hidden");
-      summaryView.classList.add("hidden");
-      mesaValleyPortal.classList.remove("hidden");
+    async function populateGatewayPatientsForDoctor(docKey) {
+      const practitioners = networkPractitioners[activeGatewayNetwork] || networkPractitioners.sandbox;
+      const chosenDoc = practitioners.find(d => d.key === docKey) || practitioners[0];
+      selectedDoctorKey = chosenDoc.key;
+      selectedDoctorName = chosenDoc.name;
 
-      if (jumpToRoster && selectedMesaValleyDoctorKey) {
-        renderMesaValleyRosterForDoctor(selectedMesaValleyDoctorKey);
-        document.getElementById("mv-step-doctor").classList.add("hidden");
-        document.getElementById("mv-step-approve").classList.add("hidden");
-        document.getElementById("mv-step-patient").classList.remove("hidden");
-      } else {
-        document.getElementById("mv-step-doctor").classList.remove("hidden");
-        document.getElementById("mv-step-patient").classList.add("hidden");
-        document.getElementById("mv-step-approve").classList.add("hidden");
+      document.getElementById("gw-doctor-subtitle").textContent =
+        `Attending Clinician: ${chosenDoc.name} (${chosenDoc.specialty}) — Select a patient name (A–Z):`;
+      gwPatientSearch.value = "";
+
+      const listEl = document.getElementById("gw-patient-list");
+      listEl.innerHTML = `<li class="patient-list-empty">Loading patient directory (A–Z)...</li>`;
+
+      if (activeGatewayIss === "mesa_valley_custom") {
+        const docObj = mesaValleyRoster[docKey] || mesaValleyRoster.dr_jenkins;
+        currentDirectoryPatients = docObj.patients.map(pat => ({
+          id: pat.id,
+          name: pat.name,
+          resource: null,
+          mvPatient: pat
+        }));
+        renderAlphabeticalPatientList("");
+        return;
+      }
+
+      try {
+        const res = await fetch(`${activeGatewayIss}/Patient?_count=50`);
+        if (!res.ok) throw new Error(`FHIR server returned ${res.status}`);
+        const bundle = await res.json();
+        const seenNames = new Set();
+        const entries = (bundle.entry || []).map(e => e.resource).filter(Boolean);
+
+        currentDirectoryPatients = [];
+        entries.forEach(p => {
+          const displayName = formatPatientDisplayName(p);
+          const dedup = `${displayName.toLowerCase()}|${p.id}`;
+          if (!seenNames.has(dedup)) {
+            seenNames.add(dedup);
+            currentDirectoryPatients.push({
+              id: p.id,
+              name: displayName,
+              resource: p,
+              mvPatient: null
+            });
+          }
+        });
+        renderAlphabeticalPatientList("");
+      } catch (err) {
+        console.error("Error loading patient directory:", err);
+        listEl.innerHTML = `<li class="patient-list-empty">Unable to load patient directory from FHIR endpoint.</li>`;
       }
     }
 
-    document.getElementById("btn-mv-back-home").addEventListener("click", () => {
-      mesaValleyPortal.classList.add("hidden");
+    gwPatientSearch.addEventListener("input", () => {
+      renderAlphabeticalPatientList(gwPatientSearch.value);
+    });
+
+    document.getElementById("btn-gw-back-home").addEventListener("click", () => {
+      ehrGatewayPortal.classList.add("hidden");
       launchView.classList.remove("hidden");
     });
 
-    document.getElementById("btn-mv-doctor-login").addEventListener("click", () => {
-      const docKey = document.getElementById("mv-doctor-select").value;
-      renderMesaValleyRosterForDoctor(docKey);
-      document.getElementById("mv-step-doctor").classList.add("hidden");
-      document.getElementById("mv-step-patient").classList.remove("hidden");
+    document.getElementById("btn-gw-doctor-login").addEventListener("click", async () => {
+      const docKey = document.getElementById("gw-doctor-select").value;
+      document.getElementById("gw-step-doctor").classList.add("hidden");
+      document.getElementById("gw-step-patient").classList.remove("hidden");
+      await populateGatewayPatientsForDoctor(docKey);
     });
 
-    document.getElementById("btn-mv-change-doc").addEventListener("click", () => {
-      document.getElementById("mv-step-patient").classList.add("hidden");
-      document.getElementById("mv-step-doctor").classList.remove("hidden");
+    document.getElementById("btn-gw-change-doc").addEventListener("click", () => {
+      document.getElementById("gw-step-patient").classList.add("hidden");
+      document.getElementById("gw-step-doctor").classList.remove("hidden");
     });
 
-    document.getElementById("btn-mv-deny").addEventListener("click", () => {
-      document.getElementById("mv-step-approve").classList.add("hidden");
-      document.getElementById("mv-step-patient").classList.remove("hidden");
+    document.getElementById("btn-gw-deny").addEventListener("click", () => {
+      document.getElementById("gw-step-approve").classList.add("hidden");
+      document.getElementById("gw-step-patient").classList.remove("hidden");
     });
 
-    document.getElementById("btn-mv-approve").addEventListener("click", () => {
-      if (!selectedMesaValleyPatientKey) return;
-      const { docKey, idx } = selectedMesaValleyPatientKey;
-      const pat = mesaValleyRoster[docKey].patients[idx];
-      loadMesaValleyPatient(pat);
-    });
-
-    btnBackToRoster.addEventListener("click", () => {
-      if (!isLiveFhir) {
-        document.getElementById("shl-output").classList.add("hidden");
-        document.getElementById("shl-gen-status").classList.add("hidden");
-        openMesaValleyPortal(true);
+    document.getElementById("btn-gw-approve").addEventListener("click", async () => {
+      if (!pendingSelectedPatient) return;
+      if (pendingSelectedPatient.mvPatient) {
+        loadMesaValleyPatient(pendingSelectedPatient.mvPatient);
+      } else {
+        await loadSandboxPatientDirectly(activeGatewayIss, pendingSelectedPatient.resource);
       }
     });
 
@@ -1892,7 +2004,6 @@
       currentPatientName = pat.name;
       currentPatientId = pat.id;
       window.activeMesaValleyPatient = pat;
-      btnBackToRoster.classList.remove("hidden");
 
       currentPatientResource = {
         resourceType: "Patient",
@@ -1902,7 +2013,7 @@
         birthDate: pat.birthDate
       };
 
-      const facilityName = `Mesa Valley Rural Health Clinic (${selectedMesaValleyDoctorName})`;
+      const facilityName = `Mesa Valley Rural Health Clinic (${selectedDoctorName})`;
       sessionStorage.setItem("selectedFacility", facilityName);
 
       activeFacilityLabel.textContent = `Connected: ${facilityName}`;
@@ -1914,9 +2025,62 @@
       renderList("problems-list", pat.problems);
       updateDirectionUI("outbound");
 
-      mesaValleyPortal.classList.add("hidden");
+      ehrGatewayPortal.classList.add("hidden");
       summaryView.classList.remove("hidden");
       startHipaaSessionTimer();
+    }
+
+    async function loadSandboxPatientDirectly(issUrl, patientResource) {
+      isLiveFhir = true;
+      currentFhirClient = null;
+      window.activeMesaValleyPatient = null;
+      errorBox.style.display = "none";
+      warningBox.style.display = "none";
+
+      const shortFacility = activeGatewayFacilityName.split("(")[0].trim();
+      const facilityLabel = `${shortFacility} (${selectedDoctorName})`;
+      sessionStorage.setItem("selectedFacility", facilityLabel);
+      activeFacilityLabel.textContent = `Connected: ${facilityLabel}`;
+
+      ehrGatewayPortal.classList.add("hidden");
+      summaryView.classList.remove("hidden");
+      startHipaaSessionTimer();
+
+      try {
+        currentPatientResource = patientResource;
+        currentPatientId = patientResource.id;
+        currentPatientName = formatPatientDisplayName(patientResource);
+        document.getElementById("patient-identity").textContent = currentPatientName;
+        assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
+
+        const [allergyRes, condRes, medRes, immRes, obsRes] = await Promise.all([
+          fetch(`${issUrl}/AllergyIntolerance?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
+          fetch(`${issUrl}/Condition?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
+          fetch(`${issUrl}/MedicationRequest?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
+          fetch(`${issUrl}/Immunization?patient=${encodeURIComponent(currentPatientId)}`).then(r => r.json()),
+          fetch(`${issUrl}/Observation?patient=${encodeURIComponent(currentPatientId)}&_sort=-date&_count=50`).then(r => r.json())
+        ]);
+
+        currentLiveAllergies = (allergyRes.entry || []).map(e => e.resource);
+        const allergyLabels = currentLiveAllergies.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Allergy");
+        document.getElementById("safety-allergies").textContent =
+          allergyLabels.length ? allergyLabels.join("; ") : "No known allergies recorded in sandbox";
+
+        currentLiveConditions = (condRes.entry || []).map(e => e.resource);
+        const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
+        document.getElementById("safety-conditions").textContent =
+          conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
+        renderList("problems-list", conditionLabels.length ? conditionLabels : ["No active or historical problems recorded in sandbox."]);
+
+        currentLiveMeds = (medRes.entry || []).map(e => e.resource);
+        currentLiveImmunizations = (immRes.entry || []).map(e => e.resource);
+        currentLiveObservations = (obsRes.entry || []).map(e => e.resource);
+
+        updateDirectionUI("outbound");
+      } catch (err) {
+        console.error("FHIR fetch error:", err);
+        document.getElementById("patient-identity").textContent = "Error loading live FHIR resources. Check console for details.";
+      }
     }
 
     function applyVitalsAndLabsView(data) {
@@ -1991,14 +2155,13 @@
       isLiveFhir = true;
       currentFhirClient = client;
       window.activeMesaValleyPatient = null;
-      btnBackToRoster.classList.add("hidden");
       errorBox.style.display = "none";
       warningBox.style.display = "none";
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
       activeFacilityLabel.textContent = `Connected: ${facilityName} (Live FHIR R4 OAuth Session)`;
 
       launchView.classList.add("hidden");
-      mesaValleyPortal.classList.add("hidden");
+      ehrGatewayPortal.classList.add("hidden");
       summaryView.classList.remove("hidden");
       startHipaaSessionTimer();
 
@@ -2006,10 +2169,7 @@
         const patient = await client.patient.read();
         currentPatientResource = patient;
         currentPatientId = patient.id || client.patient.id || "fhir-patient";
-        const nameObj = (patient.name && patient.name[0]) || {};
-        const given = (nameObj.given || []).join(" ");
-        const family = nameObj.family || "";
-        currentPatientName = `${given} ${family}`.trim() || "Unknown Patient";
+        currentPatientName = formatPatientDisplayName(patient);
         document.getElementById("patient-identity").textContent = currentPatientName;
         assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
 
@@ -2406,19 +2566,11 @@
     document.getElementById("btn-signin").addEventListener("click", () => {
       const iss = facilitySelect.value;
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
-      sessionStorage.setItem("selectedFacility", selectedOption.getAttribute("data-name"));
+      const facilityName = selectedOption.getAttribute("data-name");
+      const networkKey = selectedOption.getAttribute("data-network") || "sandbox";
+      sessionStorage.setItem("selectedFacility", facilityName);
 
-      if (iss === "mesa_valley_custom") {
-        openMesaValleyPortal(false);
-        return;
-      }
-
-      FHIR.oauth2.authorize({
-        clientId: "cross_ehr_care_transition_app",
-        scope: "launch/patient patient/*.read openid fhirUser",
-        iss: iss,
-        redirectUri: window.location.origin + window.location.pathname
-      });
+      openUnifiedGateway(networkKey, iss, facilityName);
     });
 
     document.getElementById("btn-health-check").addEventListener("click", async () => {
@@ -2431,7 +2583,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Condition-Aware Dynamic Vitals & Labs, Bidirectional Outbound/Discharge Reconciliation, Per-Patient Pharmacies, Roster Return & SMART Health Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Unified Practitioner Gateway, Alphabetical Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }
@@ -2475,7 +2627,7 @@
       startHipaaSessionTimer(10);
     });
 
-    // Automatically check if returning from a SMART on FHIR OAuth2 redirect
+    // Automatically check if returning from an external SMART on FHIR OAuth2 redirect
     if (!urlParams.has("error")) {
       FHIR.oauth2.ready()
         .then(client => loadLiveFhirData(client))

@@ -444,16 +444,35 @@
       color: var(--primary);
     }
 
-    /* Side-by-Side Two-Column Grid for Immunizations & Problems */
-    .two-col-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
+    /* Tabbed Clinical Chart Drawer (Option A) */
+    .chart-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      margin: 10px 0 14px;
     }
 
-    .two-col-grid .card {
-      margin-bottom: 0;
+    .chart-tab-btn {
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f8fafc;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .chart-tab-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .chart-tab-panel {
+      padding-top: 4px;
     }
 
     /* Clean Clinical Tables */
@@ -904,30 +923,32 @@
         </div>
       </div>
 
-      <!-- SIDE-BY-SIDE IMMUNIZATIONS & PROBLEMS -->
-      <div class="two-col-grid">
-        <div class="card">
-          <h2>Immunizations</h2>
-          <div class="clinical-table-wrap">
-            <table class="clinical-table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Vaccine</th>
-                </tr>
-              </thead>
-              <tbody id="immunizations-table-body">
-                <tr>
-                  <td class="col-date">—</td>
-                  <td>Loading immunizations...</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      <!-- OPTION A: TABBED CLINICAL CHART DRAWER (MEDICATIONS, PROBLEMS, IMMUNIZATIONS) -->
+      <div class="card">
+        <h2>Care Transition Chart Details</h2>
+        <p class="desc">
+          Switch between reconciled medications, active problems, and immunization records for the selected handoff stage.
+        </p>
+
+        <div class="chart-tabs" role="tablist" aria-label="Clinical Chart Sections">
+          <button id="tab-btn-meds" class="chart-tab-btn active" type="button" role="tab" aria-selected="true" data-tab="meds">
+            Medications
+          </button>
+          <button id="tab-btn-problems" class="chart-tab-btn" type="button" role="tab" aria-selected="false" data-tab="problems">
+            Problems
+          </button>
+          <button id="tab-btn-immunizations" class="chart-tab-btn" type="button" role="tab" aria-selected="false" data-tab="immunizations">
+            Immunizations
+          </button>
         </div>
 
-        <div class="card">
-          <h2>Problems</h2>
+        <div id="tab-panel-meds" class="chart-tab-panel" role="tabpanel">
+          <ul id="meds-list" class="clean-list">
+            <li>Loading medications...</li>
+          </ul>
+        </div>
+
+        <div id="tab-panel-problems" class="chart-tab-panel hidden" role="tabpanel">
           <div class="clinical-table-wrap">
             <table class="clinical-table">
               <thead>
@@ -945,13 +966,25 @@
             </table>
           </div>
         </div>
-      </div>
 
-      <div class="card">
-        <h2>Current &amp; Reconciled Medications</h2>
-        <ul id="meds-list" class="clean-list">
-          <li>Loading medications...</li>
-        </ul>
+        <div id="tab-panel-immunizations" class="chart-tab-panel hidden" role="tabpanel">
+          <div class="clinical-table-wrap">
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Vaccine</th>
+                </tr>
+              </thead>
+              <tbody id="immunizations-table-body">
+                <tr>
+                  <td class="col-date">—</td>
+                  <td>Loading immunizations...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -1144,8 +1177,34 @@
     }
 
     // ==========================================
-    // IMMUNIZATIONS & PROBLEMS TABLE RENDERERS
+    // TABBED CLINICAL CHART DRAWER & TABLE RENDERERS (OPTION A)
     // ==========================================
+    function setActiveChartTab(tabName) {
+      const buttons = document.querySelectorAll(".chart-tab-btn");
+      const panels = {
+        meds: document.getElementById("tab-panel-meds"),
+        problems: document.getElementById("tab-panel-problems"),
+        immunizations: document.getElementById("tab-panel-immunizations")
+      };
+
+      buttons.forEach(btn => {
+        const isSelected = btn.getAttribute("data-tab") === tabName;
+        btn.classList.toggle("active", isSelected);
+        btn.setAttribute("aria-selected", String(isSelected));
+      });
+
+      Object.entries(panels).forEach(([key, panel]) => {
+        if (!panel) return;
+        panel.classList.toggle("hidden", key !== tabName);
+      });
+    }
+
+    document.querySelectorAll(".chart-tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        setActiveChartTab(btn.getAttribute("data-tab"));
+      });
+    });
+
     function getDeduplicatedSandboxImmunizations() {
       const seen = new Map();
 
@@ -2471,6 +2530,7 @@
       document.getElementById("safety-allergies").textContent = pat.allergies;
       document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
 
+      setActiveChartTab("meds");
       updateDirectionUI("outbound");
 
       ehrGatewayPortal.classList.add("hidden");
@@ -2515,7 +2575,6 @@
         currentLiveImmunizations = (immRes.entry || []).map(e => e.resource).filter(Boolean);
         currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
 
-        // Hydrate fallback clinical records if the live sandbox endpoint had no resources for this patient
         if (!currentLiveAllergies.length && fallbackClinical?.allergies) {
           currentLiveAllergies = [{
             resourceType: "AllergyIntolerance",
@@ -2566,6 +2625,7 @@
         document.getElementById("safety-conditions").textContent =
           conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
 
+        setActiveChartTab("meds");
         updateDirectionUI("outbound");
       } catch (err) {
         console.error("FHIR fetch error:", err);
@@ -2584,6 +2644,20 @@
       document.getElementById("vital-weight").textContent = data.weight.val;
       document.getElementById("vital-weight-date").textContent = data.weight.date;
       renderResultsTable(data.labs);
+    }
+
+    function updateChartTabCounts() {
+      const medCount = document.querySelectorAll("#meds-list li").length;
+      const probCount = document.querySelectorAll("#problems-table-body tr").length;
+      const immCount = document.querySelectorAll("#immunizations-table-body tr").length;
+
+      const medBtn = document.getElementById("tab-btn-meds");
+      const probBtn = document.getElementById("tab-btn-problems");
+      const immBtn = document.getElementById("tab-btn-immunizations");
+
+      if (medBtn) medBtn.textContent = `Medications (${medCount})`;
+      if (probBtn) probBtn.textContent = `Problems (${probCount})`;
+      if (immBtn) immBtn.textContent = `Immunizations (${immCount})`;
     }
 
     // ==========================================
@@ -2629,6 +2703,7 @@
       }
 
       refreshImmunizationsAndProblemsView();
+      updateChartTabCounts();
       updatePharmacyPreviewList();
     }
 
@@ -2685,6 +2760,7 @@
         const obsRes = await client.request(`Observation?patient=${client.patient.id}&_sort=-date&_count=50`);
         currentLiveObservations = (obsRes.entry || []).map(e => e.resource).filter(Boolean);
 
+        setActiveChartTab("meds");
         updateDirectionUI("outbound");
       } catch (err) {
         console.error("FHIR fetch error:", err);

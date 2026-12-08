@@ -2714,9 +2714,11 @@
       }
 
       const statusDiv = document.getElementById("health-status");
-      statusDiv.style.display = "block";
-      statusDiv.textContent =
-        "Starting patient sign-in... You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.";
+      if (statusDiv) {
+        statusDiv.style.display = "block";
+        statusDiv.textContent =
+          "Starting patient sign-in... You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.";
+      }
 
       const smartIss = rawIss.includes("/sim/")
         ? rawIss
@@ -2730,6 +2732,7 @@
         redirectUri: window.location.origin + window.location.pathname
       });
     });
+
     document.getElementById("btn-health-check").addEventListener("click", async () => {
       const statusDiv = document.getElementById("health-status");
       statusDiv.style.display = "block";
@@ -2786,10 +2789,6 @@
 
     // Automatically check if returning from an external SMART on FHIR OAuth2 redirect
     const authParams = new URLSearchParams(window.location.search);
-    const cameBackFromSmartAuth = authParams.has("code") || authParams.has("state") || authParams.has("error");
-
-    if (!urlParams.has("error")) {
-     const authParams = new URLSearchParams(window.location.search);
     const cameBackFromSmartAuth =
       authParams.has("code") || authParams.has("state") || authParams.has("error");
 
@@ -2800,9 +2799,6 @@
           if (cameBackFromSmartAuth) {
             errorBox.style.display = "block";
             errorBox.textContent = `SMART Launch Error: ${(err && err.message) || String(err)}`;
-          }
-        });
-    }
           }
         });
     }

@@ -145,21 +145,6 @@
       cursor: not-allowed;
     }
 
-    .btn-green {
-      background-color: #16a34a;
-      color: #ffffff;
-      border: none;
-      border-radius: 6px;
-      padding: 10px 22px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-green:hover {
-      background-color: #15803d;
-    }
-
     .btn-secondary {
       background-color: #ffffff;
       color: var(--primary);
@@ -246,72 +231,6 @@
       color: var(--amber-text);
     }
 
-    /* Local Demo Portal Styles */
-    .ehr-portal-box {
-      max-width: 580px;
-      margin: 12px auto;
-    }
-
-    .ehr-badge {
-      display: inline-block;
-      background: #e0f2fe;
-      color: #0369a1;
-      font-size: 0.78rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 4px;
-      margin-bottom: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .patient-pick-list {
-      list-style: none;
-      padding: 0;
-      margin: 8px 0 18px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      max-height: 320px;
-      overflow-y: auto;
-      background: #fff;
-    }
-
-    .patient-pick-item {
-      padding: 13px 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      background: #fff;
-      transition: background 0.15s;
-    }
-
-    .patient-pick-item:last-child {
-      border-bottom: none;
-    }
-
-    .patient-pick-item:hover {
-      background: #f0f7ff;
-    }
-
-    .patient-pick-name {
-      font-weight: 600;
-      font-size: 0.98rem;
-      color: var(--primary);
-    }
-
-    .scope-list {
-      margin: 12px 0 20px;
-      padding-left: 20px;
-      font-size: 0.92rem;
-    }
-
-    .scope-list li {
-      margin-bottom: 8px;
-    }
-
-    /* Direction Bar */
     .direction-bar {
       display: flex;
       flex-wrap: wrap;
@@ -342,7 +261,6 @@
       color: #ffffff;
     }
 
-    /* Banner */
     .banner {
       border-radius: 8px;
       padding: 14px 18px;
@@ -359,7 +277,6 @@
       color: var(--amber-text);
     }
 
-    /* Safety Highlights Card */
     .safety-card {
       background: var(--red-bg);
       border: 1px solid #fecaca;
@@ -392,7 +309,6 @@
       margin: 0;
     }
 
-    /* Vitals Grid */
     .vitals-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -457,7 +373,6 @@
       margin-top: 6px;
     }
 
-    /* Pharmacy Routing Panel */
     .pharmacy-routing-box {
       background: #f0fdfa;
       border: 1px solid #99f6e4;
@@ -491,7 +406,6 @@
       margin-bottom: 4px;
     }
 
-    /* Dual SHL QR Grid */
     .dual-shl-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
@@ -663,9 +577,6 @@
         <option value="https://launch.smarthealthit.org/v/r4/fhir" data-network="metro" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks SMART FHIR)">
           Metro Outpatient &amp; Post-Acute Network (eClinicalWorks SMART FHIR)
         </option>
-        <option value="mesa_valley_custom" data-network="mesa_valley" data-name="Mesa Valley Rural Health Clinic (Synthetic Clinical Case)">
-          Mesa Valley Rural Health Clinic (Built-In Synthetic Clinical Case)
-        </option>
       </select>
       <div class="helper-note">
         Cross-EHR Care Transition Network — Official SMART App Launch OAuth 2.0, International Patient Summary (IPS) &amp; 5-Minute Tab Inactivity Logoff
@@ -673,38 +584,10 @@
 
       <div class="btn-row">
         <button id="btn-signin" class="btn-primary">Sign in with SMART</button>
-        <button id="btn-synthetic-quick" class="btn-secondary" type="button">View synthetic case</button>
         <button id="btn-health-check" class="link-btn" type="button">Health check</button>
       </div>
 
       <div id="health-status" class="health-status"></div>
-    </section>
-
-    <!-- VIEW 1B: BUILT-IN SYNTHETIC CASE GATEWAY (ONLY FOR MESA VALLEY SYNTHETIC CASE) -->
-    <section id="ehr-gateway-portal" class="card ehr-portal-box hidden">
-      <div id="gateway-badge" class="ehr-badge">Mesa Valley Rural Health Clinic — Synthetic Case</div>
-
-      <div id="gw-step-doctor">
-        <h2>Practitioner Login</h2>
-        <p class="desc">Select an attending clinician profile to view synthetic transition cases.</p>
-
-        <label for="gw-doctor-select">Practitioner</label>
-        <select id="gw-doctor-select"></select>
-
-        <div class="btn-row">
-          <button id="btn-gw-doctor-login" class="btn-green" type="button">Continue</button>
-          <button id="btn-gw-back-home" class="btn-secondary" type="button">Cancel</button>
-        </div>
-      </div>
-
-      <div id="gw-step-patient" class="hidden">
-        <h2>Select Synthetic Patient</h2>
-        <p class="desc" id="gw-doctor-subtitle">Select a patient name (A–Z):</p>
-        <ul id="gw-patient-list" class="patient-pick-list"></ul>
-        <div class="btn-row">
-          <button id="btn-gw-change-doc" class="btn-secondary" type="button">← Switch Practitioner</button>
-        </div>
-      </div>
     </section>
 
     <!-- VIEW 2: CLINICAL HANDOFF SUMMARY -->
@@ -805,7 +688,6 @@
           Generates two role-scoped encrypted HL7 SMART Health Links (<code>api.vaxx.link</code> + <code>viewer.tcpdev.org/shlink.html</code>) following HIPAA Minimum Necessary principles: <strong>QR #1</strong> shares the full International Patient Summary (IPS) with the receiving clinician, while <strong>QR #2</strong> packages only actionable new/changed prescriptions, stop orders, dispensing quantities, and allergy alerts for the patient's local retail pharmacy.
         </p>
 
-        <!-- Patient-Specific Local Pharmacy Destination Selector -->
         <div class="pharmacy-routing-box">
           <h3>Destination Local Retail Pharmacy (For Cross-Network e-Prescription Transfer)</h3>
           <p style="margin: 0 0 10px; font-size: 0.84rem; color: #134e4a;">
@@ -836,7 +718,6 @@
         <div id="shl-gen-status" class="shl-status-msg hidden"></div>
 
         <div id="shl-output" class="dual-shl-grid hidden">
-          <!-- QR + LINK 1: INTERNATIONAL PATIENT SUMMARY (IPS) -->
           <div class="shl-card">
             <div class="shl-card-header">
               <span class="shl-card-title">1. International Patient Summary (IPS)</span>
@@ -859,7 +740,6 @@
             </div>
           </div>
 
-          <!-- QR + LINK 2: E-PRESCRIPTION / PHARMACY TRANSFER -->
           <div class="shl-card rx-card">
             <div class="shl-card-header">
               <span class="shl-card-title">2. e-Prescription Transfer Packet (Rx)</span>
@@ -888,8 +768,7 @@
 
   <script>
     const SMART_SANDBOX_ISS = "https://launch.smarthealthit.org/v/r4/fhir";
-    const SMART_SCOPES = [
-      "launch/patient",
+    const STANDALONE_SMART_SCOPES = [
       "openid",
       "fhirUser",
       "patient/Patient.read",
@@ -900,8 +779,9 @@
       "patient/Immunization.read"
     ].join(" ");
 
+    const EHR_LAUNCH_SMART_SCOPES = `launch/patient ${STANDALONE_SMART_SCOPES}`;
+
     const launchView = document.getElementById("launch-view");
-    const ehrGatewayPortal = document.getElementById("ehr-gateway-portal");
     const summaryView = document.getElementById("summary-view");
     const facilitySelect = document.getElementById("facility-select");
     const pharmacySelect = document.getElementById("pharmacy-select");
@@ -916,8 +796,6 @@
     const sessionActionBar = document.getElementById("session-action-bar");
 
     let currentMode = "outbound";
-    let isLiveFhir = false;
-    let currentFhirClient = null;
     let currentPatientName = "Patient";
     let currentPatientId = "fhir-patient";
     let currentPatientResource = null;
@@ -928,7 +806,6 @@
     let currentLiveMeds = [];
     let currentLiveImmunizations = [];
     let currentLiveObservations = [];
-    let selectedDoctorName = "";
 
     function formatCleanNumber(num, decimals = 1) {
       if (typeof num !== "number" || Number.isNaN(num)) return num;
@@ -969,15 +846,7 @@
       return age >= 0 ? `${age} years` : "";
     }
 
-    // ==========================================
-    // PER-PATIENT & PER-NETWORK PHARMACY ASSIGNMENTS
-    // ==========================================
     const networkPharmacyPools = {
-      mesa_valley: [
-        "Hometown Community Pharmacy — 412 Main St (NCPDP: 4589210)",
-        "Valley Care Apothecary — 1090 Hwy 90 West (NCPDP: 4591034)",
-        "Cornerstone Family Pharmacy — 850 Ranch Rd (NCPDP: 4577821)"
-      ],
       metro: [
         "Metro Central Pharmacy — 640 Midtown Blvd, Suite 110 (NCPDP: 4512088)",
         "Brookside Neighborhood Pharmacy — 215 Westheimer Rd (NCPDP: 4529411)",
@@ -997,7 +866,6 @@
 
     function getPharmacyPoolForActiveSystem() {
       const facilityName = (sessionStorage.getItem("selectedFacility") || "").toLowerCase();
-      if (facilityName.includes("mesa valley")) return networkPharmacyPools.mesa_valley;
       if (facilityName.includes("metro")) return networkPharmacyPools.metro;
       if (facilityName.includes("urban")) return networkPharmacyPools.urban;
       return networkPharmacyPools.sandbox;
@@ -1011,10 +879,10 @@
       return h;
     }
 
-    function assignPharmaciesForPatient(patientName, patientId, explicitDefaultPharmacy) {
+    function assignPharmaciesForPatient(patientName, patientId) {
       const pool = getPharmacyPoolForActiveSystem();
       const idx = hashString(`${patientName}|${patientId}`) % pool.length;
-      const patientOwnPharmacy = explicitDefaultPharmacy || pool[idx];
+      const patientOwnPharmacy = pool[idx];
 
       const optionsList = [patientOwnPharmacy];
       pool.forEach(p => {
@@ -1043,9 +911,6 @@
       }
     }
 
-    // ==========================================
-    // CONDITION-AWARE DYNAMIC VITALS & LABS FOR LIVE SANDBOX PATIENTS
-    // ==========================================
     function formatDate(dateStr) {
       if (!dateStr) return "Date not recorded";
       const d = new Date(dateStr);
@@ -1230,9 +1095,6 @@
       };
     }
 
-    // ==========================================
-    // LIVE SANDBOX BIDIRECTIONAL RECONCILIATION ENGINE
-    // ==========================================
     function getMedDisplayName(r) {
       return r.medicationCodeableConcept?.text
         || r.medicationCodeableConcept?.coding?.[0]?.display
@@ -1247,7 +1109,7 @@
 
       currentLiveMeds.forEach(r => {
         const name = getMedDisplayName(r);
-        if (!name) return; // Skip unnamed medication entries
+        if (!name) return;
         const key = name.toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
@@ -1373,205 +1235,6 @@
       };
     }
 
-    // ==========================================
-    // MESA VALLEY SYNTHETIC CLINICAL CASES
-    // ==========================================
-    const mesaValleyRoster = {
-      dr_jenkins: {
-        doctorName: "Dr. Sarah Jenkins, MD",
-        specialty: "Rural Family & Internal Medicine",
-        patients: [
-          {
-            id: "mv-pat-robert-miller",
-            name: "Robert Miller",
-            given: ["Robert"],
-            family: "Miller",
-            gender: "male",
-            birthDate: "1961-04-12",
-            preferredPharmacy: "Hometown Community Pharmacy — 412 Main St (NCPDP: 4589210)",
-            allergies: "Penicillin (Hives / Severe Rash)",
-            outboundMedsHighlight: "Furosemide 20 mg Oral Tablet, Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
-            returnMedsHighlight: "Furosemide 40 mg Oral Tablet (Doubled from 20 mg at Urban Cardiology Hub), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
-            conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (dyspnea, bilateral +2 pitting edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
-            outboundVitals: {
-              phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute Decompensation prior to Cardiology transfer):",
-              bp: { val: "164/96 mmHg", date: "Oct 18, 2026 (Clinic Triage)" },
-              hr: { val: "98 bpm", date: "Oct 18, 2026 (Clinic Triage)" },
-              spo2: { val: "91% on room air", date: "Oct 18, 2026 (Clinic Triage)" },
-              weight: { val: "218.0 lbs (+5.0 lbs vs baseline)", date: "Oct 18, 2026 (Clinic Weigh-In)" },
-              labs: [
-                "BNP (B-type Natriuretic Peptide): 890 pg/mL (Elevated — volume overload)",
-                "Serum Potassium & Creatinine (BMP): K+ 4.1 mEq/L, Creatinine 1.3 mg/dL (Prior to diuretic adjustment)"
-              ]
-            },
-            returnVitals: {
-              phaseNote: "Discharge / Return Vitals & Labs (Urban Cardiology Hub — Post-Diuresis Stabilization prior to Clinic Return):",
-              bp: { val: "128/78 mmHg", date: "Oct 21, 2026 (Discharge Triage)" },
-              hr: { val: "74 bpm", date: "Oct 21, 2026 (Discharge Triage)" },
-              spo2: { val: "97% on room air", date: "Oct 21, 2026 (Discharge Triage)" },
-              weight: { val: "211.0 lbs (-7.0 lbs diuresed)", date: "Oct 21, 2026 (Discharge Weigh-In)" },
-              labs: [
-                "Repeat BNP at Discharge: 245 pg/mL (Improved following IV/oral diuresis)",
-                "Discharge BMP / Electrolytes: K+ 3.9 mEq/L, Creatinine 1.3 mg/dL — Recheck K+ & renal panel in 48–72h on Furosemide 40 mg"
-              ]
-            },
-            problems: [
-              "Stage C Heart Failure — Acute Decompensation",
-              "Type 2 Diabetes Mellitus",
-              "Stage 2 Essential Hypertension"
-            ],
-            outboundMedsList: [
-              "Furosemide 20 mg Oral Tablet — Take 1 tablet by mouth daily",
-              "Empagliflozin (Jardiance) 10 mg Oral Tablet — Take 1 tablet by mouth every morning",
-              "Metoprolol Succinate ER 50 mg Oral Tablet — Take 1 tablet by mouth daily",
-              "Atorvastatin 40 mg Oral Tablet — Take 1 tablet by mouth at bedtime"
-            ],
-            returnMedsList: [
-              "Furosemide 40 mg Oral Tablet — Doubled from 20 mg; recheck BMP/potassium & daily weight in 48–72h",
-              "Empagliflozin (Jardiance) 10 mg Oral Tablet — Continue 1 tablet by mouth every morning",
-              "Metoprolol Succinate ER 50 mg Oral Tablet — Continue 1 tablet by mouth daily",
-              "Atorvastatin 40 mg Oral Tablet — Continue 1 tablet by mouth at bedtime"
-            ],
-            outboundPharmacyOrders: [
-              {
-                status: "active",
-                med: "Furosemide 20 mg Oral Tablet",
-                sig: "Take 1 tablet (20 mg) by mouth every morning",
-                qty: 30,
-                unit: "tablets",
-                days: 30,
-                refills: 2,
-                requester: "Dr. Sarah Jenkins, MD — Mesa Valley Rural Health Clinic",
-                note: "Outpatient diuretic fill prior to cardiology transfer."
-              }
-            ],
-            returnPharmacyOrders: [
-              {
-                status: "active",
-                med: "Furosemide 40 mg Oral Tablet (New Discharge Dose — Fill Immediately)",
-                sig: "Take 1 tablet (40 mg) by mouth every morning (Doubled from 20 mg at Urban Cardiology Hub)",
-                qty: 30,
-                unit: "tablets",
-                days: 30,
-                refills: 2,
-                requester: "Dr. A. Patel, MD — Urban Medical Center & Cardiology Hub (Discharge Rx)",
-                note: "Replaces prior 20 mg strength. Dispense 40 mg tablets and counsel patient on daily morning weights."
-              },
-              {
-                status: "stopped",
-                med: "Furosemide 20 mg Oral Tablet (Discontinue / Do Not Refill)",
-                sig: "Stopped — Superseded by Furosemide 40 mg Oral Tablet at Urban Cardiology Hub discharge",
-                qty: 0,
-                unit: "tablets",
-                days: 0,
-                refills: 0,
-                requester: "Dr. A. Patel, MD — Urban Medical Center & Cardiology Hub",
-                note: "Stop order: deactivate remaining refills of 20 mg tablet."
-              }
-            ]
-          }
-        ]
-      },
-      dr_vance: {
-        doctorName: "Dr. Marcus Vance, DO",
-        specialty: "Cardiopulmonary & Chronic Care",
-        patients: [
-          {
-            id: "mv-pat-david-chen",
-            name: "David Chen",
-            given: ["David"],
-            family: "Chen",
-            gender: "male",
-            birthDate: "1957-02-14",
-            preferredPharmacy: "Cornerstone Family Pharmacy — 850 Ranch Rd (NCPDP: 4577821)",
-            allergies: "Aspirin (Bronchospasm / Asthma Exacerbation)",
-            outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
-            returnMedsHighlight: "Prednisone 40 mg Oral Taper (New 5-Day Discharge Burst; pulse oximetry & pulmonary follow-up in 72h)",
-            conditionsHighlight: "Severe COPD with Acute Hypercapnic Exacerbation (SpO2 86% on room air at clinic); Tobacco Dependence (Former Smoker); Osteopenia",
-            outboundVitals: {
-              phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute COPD Exacerbation):",
-              bp: { val: "146/86 mmHg", date: "Nov 28, 2026 (Clinic Triage)" },
-              hr: { val: "104 bpm", date: "Nov 28, 2026 (Clinic Triage)" },
-              spo2: { val: "86% on room air", date: "Nov 28, 2026 (Clinic Triage — Hypoxemic)" },
-              weight: { val: "154.2 lbs", date: "Nov 28, 2026 (Clinic Weigh-In)" },
-              labs: [
-                "Pulse Oximetry & Peak Flow: SpO2 86% on room air (improved to 92% on 2L nasal cannula); Peak flow 52% predicted",
-                "Chest X-Ray (Clinic): Hyperinflated lung fields without focal lobar consolidation"
-              ]
-            },
-            returnVitals: {
-              phaseNote: "Discharge / Return Vitals & Labs (Urban Medical Center — Post-Bronchodilator & Steroid Stabilization):",
-              bp: { val: "128/78 mmHg", date: "Nov 30, 2026 (Discharge Triage)" },
-              hr: { val: "80 bpm", date: "Nov 30, 2026 (Discharge Triage)" },
-              spo2: { val: "94% on room air", date: "Nov 30, 2026 (Discharge Triage — Stabilized)" },
-              weight: { val: "154.5 lbs", date: "Nov 30, 2026 (Discharge Weigh-In)" },
-              labs: [
-                "Discharge Venous/Capillary Gas & SpO2: SpO2 94% on room air; mild compensated CO2 retention resolved to baseline",
-                "Discharge Follow-Up: Pulmonary clinic check & home pulse oximetry monitoring within 72 hours"
-              ]
-            },
-            problems: [
-              "Severe Chronic Obstructive Pulmonary Disease (COPD) — Acute Exacerbation",
-              "Acute Hypoxemia (Baseline SpO2 92% on room air)",
-              "Essential Hypertension"
-            ],
-            outboundMedsList: [
-              "Tiotropium Bromide 18 mcg Inhalation Capsule — Inhale contents of 1 capsule daily",
-              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — 1 inhalation twice daily",
-              "Albuterol Sulfate HFA 90 mcg Inhaler — 2 puffs every 4 hours as needed for wheezing",
-              "Amlodipine 5 mg Oral Tablet — Take 1 tablet daily"
-            ],
-            returnMedsList: [
-              "Prednisone 40 mg Oral Tablet — Take 40 mg daily x 5 days (New Discharge Order)",
-              "Doxycycline Hyclate 100 mg Capsule — Take 1 capsule twice daily for 5 days (New Discharge Order)",
-              "Tiotropium Bromide 18 mcg Inhalation Capsule — Continue 1 capsule daily",
-              "Fluticasone-Salmeterol 250-50 mcg/dose Powder — Continue 1 inhalation twice daily"
-            ],
-            outboundPharmacyOrders: [
-              {
-                status: "active",
-                med: "Tiotropium Bromide 18 mcg Inhalation Capsule",
-                sig: "Inhale contents of 1 capsule via HandiHaler once daily",
-                qty: 30,
-                unit: "capsules",
-                days: 30,
-                refills: 3,
-                requester: "Dr. Marcus Vance, DO — Mesa Valley Rural Health Clinic",
-                note: "Maintenance COPD bronchodilator."
-              }
-            ],
-            returnPharmacyOrders: [
-              {
-                status: "active",
-                med: "Prednisone 20 mg Oral Tablet (New Discharge Steroid Burst)",
-                sig: "Take 2 tablets (40 mg) by mouth once daily in the morning with food for 5 days",
-                qty: 10,
-                unit: "tablets",
-                days: 5,
-                refills: 0,
-                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
-                note: "Acute COPD exacerbation burst. Complete full 5-day course."
-              },
-              {
-                status: "active",
-                med: "Doxycycline Hyclate 100 mg Oral Capsule (New Discharge Antibiotic)",
-                sig: "Take 1 capsule (100 mg) by mouth every 12 hours with a full glass of water for 5 days",
-                qty: 10,
-                unit: "capsules",
-                days: 5,
-                refills: 0,
-                requester: "Dr. K. Brooks, MD — Urban Medical Center Pulmonology",
-                note: "COPD exacerbation antibiotic coverage."
-              }
-            ]
-          }
-        ]
-      }
-    };
-
-    // ==========================================
-    // BACKGROUND 5-MINUTE APP TAB INACTIVITY LOGOFF
-    // ==========================================
     const HIPAA_TIMEOUT_MS = 300000;
     let inactivityTimeoutId = null;
     let lastActiveTimestamp = Date.now();
@@ -1642,9 +1305,6 @@
       errorBox.textContent = `SMART Authorization Notice: ${urlParams.get("error_description") || urlParams.get("error")}`;
     }
 
-    // ==========================================
-    // DESTINATION PHARMACY HELPERS
-    // ==========================================
     pharmacySelect.addEventListener("change", () => {
       if (pharmacySelect.value === "custom") {
         customPharmacyWrap.classList.remove("hidden");
@@ -1661,10 +1321,6 @@
     }
 
     function getActionablePharmacyOrders() {
-      if (!isLiveFhir && window.activeMesaValleyPatient) {
-        const mvPat = window.activeMesaValleyPatient;
-        return currentMode === "outbound" ? mvPat.outboundPharmacyOrders : mvPat.returnPharmacyOrders;
-      }
       const reconciled = getLiveSandboxReconciledData();
       return currentMode === "outbound" ? reconciled.outboundOrders : reconciled.returnOrders;
     }
@@ -1691,97 +1347,6 @@
       });
     }
 
-    // ==========================================
-    // SYNTHETIC CASE GATEWAY (ONLY WHEN SYNTHETIC CASE SELECTED)
-    // ==========================================
-    function openSyntheticGateway() {
-      errorBox.style.display = "none";
-      warningBox.style.display = "none";
-      launchView.classList.add("hidden");
-      summaryView.classList.add("hidden");
-      ehrGatewayPortal.classList.remove("hidden");
-
-      const docSelect = document.getElementById("gw-doctor-select");
-      docSelect.innerHTML = "";
-      Object.entries(mesaValleyRoster).forEach(([key, doc]) => {
-        const opt = document.createElement("option");
-        opt.value = key;
-        opt.textContent = `${doc.doctorName} — ${doc.specialty}`;
-        docSelect.appendChild(opt);
-      });
-
-      document.getElementById("gw-step-doctor").classList.remove("hidden");
-      document.getElementById("gw-step-patient").classList.add("hidden");
-    }
-
-    document.getElementById("btn-gw-back-home").addEventListener("click", () => {
-      ehrGatewayPortal.classList.add("hidden");
-      launchView.classList.remove("hidden");
-    });
-
-    document.getElementById("btn-gw-doctor-login").addEventListener("click", () => {
-      const docKey = document.getElementById("gw-doctor-select").value;
-      const docObj = mesaValleyRoster[docKey] || mesaValleyRoster.dr_jenkins;
-      selectedDoctorName = docObj.doctorName;
-      document.getElementById("gw-doctor-subtitle").textContent =
-        `Attending Clinician: ${docObj.doctorName} (${docObj.specialty}) — Select a synthetic patient:`;
-
-      const listEl = document.getElementById("gw-patient-list");
-      listEl.innerHTML = "";
-      [...docObj.patients]
-        .sort((a, b) => a.name.localeCompare(b.name))
-        .forEach(pat => {
-          const li = document.createElement("li");
-          li.className = "patient-pick-item";
-          li.innerHTML = `<span class="patient-pick-name">${pat.name}</span><span style="font-size: 0.85rem; color: var(--primary); font-weight: 600;">Load Case →</span>`;
-          li.addEventListener("click", () => loadMesaValleyPatient(pat));
-          listEl.appendChild(li);
-        });
-
-      document.getElementById("gw-step-doctor").classList.add("hidden");
-      document.getElementById("gw-step-patient").classList.remove("hidden");
-    });
-
-    document.getElementById("btn-gw-change-doc").addEventListener("click", () => {
-      document.getElementById("gw-step-patient").classList.add("hidden");
-      document.getElementById("gw-step-doctor").classList.remove("hidden");
-    });
-
-    function loadMesaValleyPatient(pat) {
-      isLiveFhir = false;
-      currentFhirClient = null;
-      currentPatientName = stripHonorificPrefix(pat.name);
-      currentPatientId = pat.id;
-      window.activeMesaValleyPatient = pat;
-
-      currentPatientResource = {
-        resourceType: "Patient",
-        id: pat.id,
-        name: [{ use: "official", family: pat.family, given: pat.given }],
-        gender: pat.gender,
-        birthDate: pat.birthDate
-      };
-
-      const facilityName = `Mesa Valley Rural Health Clinic (${selectedDoctorName})`;
-      sessionStorage.setItem("selectedFacility", facilityName);
-
-      activeFacilityLabel.textContent = `Connected: ${facilityName}`;
-      document.getElementById("patient-identity").textContent = currentPatientName;
-      const ageLabel = calculateAge(pat.birthDate);
-      document.getElementById("patient-demographics").textContent =
-        `Administrative sex: ${pat.gender} • Birth date: ${pat.birthDate}${ageLabel ? ` • Age: ${ageLabel}` : ""}`;
-      assignPharmaciesForPatient(currentPatientName, pat.id, pat.preferredPharmacy);
-      document.getElementById("safety-allergies").textContent = pat.allergies;
-      document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
-
-      renderList("problems-list", pat.problems);
-      updateDirectionUI("outbound");
-
-      ehrGatewayPortal.classList.add("hidden");
-      summaryView.classList.remove("hidden");
-      startHipaaSessionTimer();
-    }
-
     function applyVitalsAndLabsView(data) {
       document.getElementById("vitals-phase-note").textContent = data.phaseNote;
       document.getElementById("vital-bp").textContent = data.bp.val;
@@ -1795,13 +1360,9 @@
       renderList("labs-list", data.labs);
     }
 
-    // ==========================================
-    // SHARED CLINICAL SUMMARY & DIRECTION LOGIC
-    // ==========================================
     function updateDirectionUI(mode) {
       currentMode = mode;
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
-      const mvPat = window.activeMesaValleyPatient;
 
       if (mode === "outbound") {
         btnOutbound.classList.add("active");
@@ -1809,11 +1370,7 @@
         transferBanner.classList.remove("return-mode");
         transferBanner.innerHTML = `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging International Patient Summary (IPS) FHIR bundle, active conditions, allergies, and baseline outpatient medications into an interoperable transfer packet.`;
 
-        if (!isLiveFhir && mvPat) {
-          document.getElementById("safety-meds").textContent = mvPat.outboundMedsHighlight;
-          renderList("meds-list", mvPat.outboundMedsList);
-          applyVitalsAndLabsView(mvPat.outboundVitals);
-        } else if (isLiveFhir && currentPatientResource) {
+        if (currentPatientResource) {
           const rec = getLiveSandboxReconciledData();
           document.getElementById("safety-meds").textContent = rec.outboundHighlight;
           renderList("meds-list", rec.outboundList);
@@ -1825,11 +1382,7 @@
         transferBanner.classList.add("return-mode");
         transferBanner.innerHTML = `<strong>DISCHARGE / RETURN HANDOFF (Receiving Care Center → Follow-Up Provider &amp; Local Pharmacy):</strong> Synchronizing inpatient/ED discharge International Patient Summary (IPS) updates, post-care vitals &amp; tests, discontinued medication stop orders, and reconciled prescriptions back to ${facilityName} and the patient's local pharmacy.`;
 
-        if (!isLiveFhir && mvPat) {
-          document.getElementById("safety-meds").textContent = mvPat.returnMedsHighlight;
-          renderList("meds-list", mvPat.returnMedsList);
-          applyVitalsAndLabsView(mvPat.returnVitals);
-        } else if (isLiveFhir && currentPatientResource) {
+        if (currentPatientResource) {
           const rec = getLiveSandboxReconciledData();
           document.getElementById("safety-meds").textContent = rec.returnHighlight;
           renderList("meds-list", rec.returnList);
@@ -1850,20 +1403,13 @@
       });
     }
 
-    // ==========================================
-    // OFFICIAL SMART ON FHIR OAUTH2 READY HANDLER
-    // ==========================================
     async function loadLiveFhirData(client) {
-      isLiveFhir = true;
-      currentFhirClient = client;
-      window.activeMesaValleyPatient = null;
       errorBox.style.display = "none";
       warningBox.style.display = "none";
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
       activeFacilityLabel.textContent = `Connected: ${facilityName} (Live SMART on FHIR R4 OAuth Session)`;
 
       launchView.classList.add("hidden");
-      ehrGatewayPortal.classList.add("hidden");
       summaryView.classList.remove("hidden");
       startHipaaSessionTimer();
 
@@ -1883,7 +1429,7 @@
         }
         document.getElementById("patient-demographics").textContent = demoParts.join(" • ");
 
-        assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
+        assignPharmaciesForPatient(currentPatientName, currentPatientId);
 
         const [allergyRes, condRes, medRes, immRes, obsRes] = await Promise.all([
           client.request(`AllergyIntolerance?patient=${client.patient.id}`).catch(() => ({ entry: [] })),
@@ -1915,10 +1461,6 @@
       }
     }
 
-    // ==========================================
-    // ROLE-SCOPED IPS & PHARMACY E-PRESCRIPTION BUNDLES
-    // (Hosted on api.vaxx.link -> viewer.tcpdev.org/shlink.html)
-    // ==========================================
     function base64url(value) {
       const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       let binary = "";
@@ -1949,19 +1491,7 @@
       const targetPharmacy = getSelectedPharmacyName();
       const orders = getActionablePharmacyOrders();
       const patientEntry = wrapEntry({ ...currentPatientResource });
-
-      let allergyEntries = [];
-      if (!isLiveFhir && window.activeMesaValleyPatient) {
-        allergyEntries.push(wrapEntry({
-          resourceType: "AllergyIntolerance",
-          id: `rx-allergy-${window.activeMesaValleyPatient.id}`,
-          clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", code: "active" }] },
-          code: { text: window.activeMesaValleyPatient.allergies },
-          patient: { reference: patientEntry.fullUrl }
-        }));
-      } else {
-        allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
-      }
+      const allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
 
       const rxEntries = orders.map((ord, idx) => wrapEntry({
         resourceType: "MedicationRequest",
@@ -2010,104 +1540,6 @@
 
     function buildFullIpsBundle() {
       const nowIso = new Date().toISOString();
-
-      if (!isLiveFhir && window.activeMesaValleyPatient) {
-        const mvPat = window.activeMesaValleyPatient;
-        const patientEntry = wrapEntry({ ...currentPatientResource });
-        const activeMeds = currentMode === "outbound" ? mvPat.outboundMedsList : mvPat.returnMedsList;
-        const activeVitals = currentMode === "outbound" ? mvPat.outboundVitals : mvPat.returnVitals;
-
-        const medEntries = activeMeds.map((medText, i) => wrapEntry({
-          resourceType: "MedicationRequest",
-          id: `med-${mvPat.id}-${i + 1}`,
-          status: medText.toLowerCase().includes("stopped") ? "stopped" : "active",
-          intent: "order",
-          authoredOn: nowIso,
-          subject: { reference: patientEntry.fullUrl, display: currentPatientName },
-          medicationCodeableConcept: { text: medText }
-        }));
-
-        const allergyEntries = [wrapEntry({
-          resourceType: "AllergyIntolerance",
-          id: `allergy-${mvPat.id}`,
-          clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical", code: "active" }] },
-          code: { text: mvPat.allergies },
-          patient: { reference: patientEntry.fullUrl }
-        })];
-
-        const problemEntries = mvPat.problems.map((probText, i) => wrapEntry({
-          resourceType: "Condition",
-          id: `cond-${mvPat.id}-${i + 1}`,
-          clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/condition-clinical", code: "active" }] },
-          code: { text: probText },
-          subject: { reference: patientEntry.fullUrl }
-        }));
-
-        const resultEntries = [
-          wrapEntry({
-            resourceType: "Observation",
-            id: `obs-bp-${mvPat.id}-${currentMode}`,
-            status: "final",
-            code: { text: `Blood Pressure (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
-            subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
-            valueString: activeVitals.bp.val
-          }),
-          wrapEntry({
-            resourceType: "Observation",
-            id: `obs-hr-${mvPat.id}-${currentMode}`,
-            status: "final",
-            code: { text: `Heart Rate (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
-            subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
-            valueString: activeVitals.hr.val
-          }),
-          wrapEntry({
-            resourceType: "Observation",
-            id: `obs-spo2-${mvPat.id}-${currentMode}`,
-            status: "final",
-            code: { text: `SpO2 (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
-            subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
-            valueString: activeVitals.spo2.val
-          }),
-          wrapEntry({
-            resourceType: "Observation",
-            id: `obs-wt-${mvPat.id}-${currentMode}`,
-            status: "final",
-            code: { text: `Weight (${currentMode === "outbound" ? "Outbound" : "Discharge Return"})` },
-            subject: { reference: patientEntry.fullUrl },
-            effectiveDateTime: nowIso,
-            valueString: activeVitals.weight.val
-          })
-        ];
-
-        const composition = {
-          resourceType: "Composition",
-          status: "final",
-          type: { coding: [{ system: "http://loinc.org", code: "60591-5", display: "Patient summary Document" }] },
-          subject: { reference: patientEntry.fullUrl },
-          date: nowIso,
-          title: `International Patient Summary (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`,
-          author: [{ display: "Cross-EHR Care Transition Summary App" }],
-          section: [
-            makeSection("Problems", "11450-4", problemEntries),
-            makeSection("Allergies and intolerances", "48765-2", allergyEntries),
-            makeSection("Medications", "10160-0", medEntries),
-            makeSection("Immunizations", "11369-6", []),
-            makeSection("Results", "30954-2", resultEntries)
-          ]
-        };
-
-        const entries = [wrapEntry(composition), patientEntry, ...problemEntries, ...allergyEntries, ...medEntries, ...resultEntries];
-        return {
-          resourceType: "Bundle",
-          type: "document",
-          timestamp: nowIso,
-          entry: entries
-        };
-      }
-
       const patientEntry = wrapEntry({ ...currentPatientResource });
       const problemEntries = currentLiveConditions.map(c => wrapEntry({ ...c }));
       const allergyEntries = currentLiveAllergies.map(a => wrapEntry({ ...a }));
@@ -2275,14 +1707,11 @@
       }
     }
 
-    // ==========================================
-    // SIGN IN WITH SMART ON FHIR (LANDS ON LAUNCH.SMARTHEALTHIT.ORG)
-    // ==========================================
     function triggerSmartAuthorize(issUrl, facilityName) {
       sessionStorage.setItem("selectedFacility", facilityName);
       FHIR.oauth2.authorize({
         clientId: "my_web_app",
-        scope: SMART_SCOPES,
+        scope: STANDALONE_SMART_SCOPES,
         iss: issUrl || SMART_SANDBOX_ISS,
         redirectUri: window.location.origin + window.location.pathname
       });
@@ -2292,17 +1721,7 @@
       const iss = facilitySelect.value;
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
       const facilityName = selectedOption.getAttribute("data-name");
-
-      if (iss === "mesa_valley_custom") {
-        openSyntheticGateway();
-        return;
-      }
-
       triggerSmartAuthorize(iss, facilityName);
-    });
-
-    document.getElementById("btn-synthetic-quick").addEventListener("click", () => {
-      openSyntheticGateway();
     });
 
     document.getElementById("btn-health-check").addEventListener("click", async () => {
@@ -2356,21 +1775,18 @@
       startHipaaSessionTimer(10);
     });
 
-    // Automatically complete SMART on FHIR OAuth2 callback OR EHR Launch (?iss=...&launch=...)
     if (!urlParams.has("error")) {
       if (urlParams.has("iss") && urlParams.has("launch")) {
         sessionStorage.setItem("selectedFacility", "Regional SMART on FHIR R4 Sandbox");
         FHIR.oauth2.authorize({
           clientId: "my_web_app",
-          scope: SMART_SCOPES,
+          scope: EHR_LAUNCH_SMART_SCOPES,
           redirectUri: window.location.origin + window.location.pathname
         });
       } else {
         FHIR.oauth2.ready()
           .then(client => loadLiveFhirData(client))
-          .catch(() => {
-            // Stay on SMART launch screen until Sign in with SMART is clicked
-          });
+          .catch(() => {});
       }
     }
   </script>

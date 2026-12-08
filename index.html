@@ -252,14 +252,6 @@
       margin: 12px auto;
     }
 
-    .gateway-brand-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-
     .ehr-badge {
       display: inline-block;
       background: #e0f2fe;
@@ -268,6 +260,7 @@
       font-weight: 700;
       padding: 4px 10px;
       border-radius: 4px;
+      margin-bottom: 10px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
     }
@@ -763,17 +756,7 @@
 
     <!-- VIEW 1B: UNIFIED SMART ON FHIR GATEWAY (ALL HEALTH SYSTEMS) -->
     <section id="ehr-gateway-portal" class="card ehr-portal-box hidden">
-      <div class="gateway-brand-row">
-        <svg width="26" height="26" viewBox="0 0 36 36" aria-hidden="true" style="flex-shrink: 0;">
-          <polygon points="18,2 21,15 15,15" fill="#F37021"/>
-          <polygon points="32,10 21,18 18,13" fill="#8CC63F"/>
-          <polygon points="32,26 18,23 21,18" fill="#00AEEF"/>
-          <polygon points="18,34 15,21 21,21" fill="#662D91"/>
-          <polygon points="4,26 15,18 18,23" fill="#ED1C24"/>
-          <polygon points="4,10 18,13 15,18" fill="#FDB913"/>
-        </svg>
-        <div id="gateway-badge" class="ehr-badge">SMART on FHIR Gateway</div>
-      </div>
+      <div id="gateway-badge" class="ehr-badge">SMART on FHIR Gateway</div>
 
       <!-- Step 1: Practitioner Login Dropdown -->
       <div id="gw-step-doctor">
@@ -808,19 +791,9 @@
         </div>
       </div>
 
-      <!-- Step 3: SMART OAuth Scope Approval (Identical Across All Health Systems) -->
+      <!-- Step 3: 6-Item SMART OAuth Scope Approval (Identical Across All Health Systems) -->
       <div id="gw-step-approve" class="hidden">
-        <div class="gateway-brand-row">
-          <svg width="28" height="28" viewBox="0 0 36 36" aria-hidden="true" style="flex-shrink: 0;">
-            <polygon points="18,2 21,15 15,15" fill="#F37021"/>
-            <polygon points="32,10 21,18 18,13" fill="#8CC63F"/>
-            <polygon points="32,26 18,23 21,18" fill="#00AEEF"/>
-            <polygon points="18,34 15,21 21,21" fill="#662D91"/>
-            <polygon points="4,26 15,18 18,23" fill="#ED1C24"/>
-            <polygon points="4,10 18,13 15,18" fill="#FDB913"/>
-          </svg>
-          <h2 style="margin: 0;">Authorize App Launch</h2>
-        </div>
+        <h2>Authorize App Launch</h2>
         <p class="desc">
           <strong>Cross-EHR Care Transition Summary</strong> is requesting read-only SMART on FHIR permission for <strong id="gw-approve-patient-name">Selected Patient</strong>:
         </p>
@@ -1136,16 +1109,6 @@
         }
       }
       return "";
-    }
-
-    function enforceConsistentPatientName(preferredName) {
-      const cleanName = stripHonorificPrefix(preferredName) || extractFhirPatientName(currentPatientResource) || "Selected Patient";
-      currentPatientName = cleanName;
-      const identityEl = document.getElementById("patient-identity");
-      if (identityEl) {
-        identityEl.textContent = cleanName;
-      }
-      return cleanName;
     }
 
     // ==========================================
@@ -2359,11 +2322,8 @@
           <span style="font-size: 0.85rem; color: var(--primary); font-weight: 600;">Select →</span>
         `;
         li.addEventListener("click", () => {
-          pendingSelectedPatient = {
-            ...item,
-            lockedName: stripHonorificPrefix(item.name)
-          };
-          document.getElementById("gw-approve-patient-name").textContent = pendingSelectedPatient.lockedName;
+          pendingSelectedPatient = item;
+          document.getElementById("gw-approve-patient-name").textContent = item.name;
           document.getElementById("gw-step-patient").classList.add("hidden");
           document.getElementById("gw-step-approve").classList.remove("hidden");
         });
@@ -2476,22 +2436,21 @@
 
     document.getElementById("btn-gw-approve").addEventListener("click", async () => {
       if (!pendingSelectedPatient) return;
-      const lockedName = pendingSelectedPatient.lockedName || stripHonorificPrefix(pendingSelectedPatient.name);
       if (pendingSelectedPatient.mvPatient) {
-        loadMesaValleyPatient(pendingSelectedPatient.mvPatient, lockedName);
+        loadMesaValleyPatient(pendingSelectedPatient.mvPatient);
       } else {
         await loadSandboxPatientDirectly(
           activeGatewayIss,
           pendingSelectedPatient.resource,
-          pendingSelectedPatient.fallbackClinical,
-          lockedName
+          pendingSelectedPatient.fallbackClinical
         );
       }
     });
 
-    function loadMesaValleyPatient(pat, lockedName) {
+    function loadMesaValleyPatient(pat) {
       isLiveFhir = false;
       currentFhirClient = null;
+      currentPatientName = stripHonorificPrefix(pat.name);
       currentPatientId = pat.id;
       window.activeMesaValleyPatient = pat;
 
@@ -2507,20 +2466,19 @@
       sessionStorage.setItem("selectedFacility", facilityName);
 
       activeFacilityLabel.textContent = `Connected: ${facilityName}`;
-      enforceConsistentPatientName(lockedName || pat.name);
+      document.getElementById("patient-identity").textContent = currentPatientName;
       assignPharmaciesForPatient(currentPatientName, pat.id, pat.preferredPharmacy);
       document.getElementById("safety-allergies").textContent = pat.allergies;
       document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
 
       updateDirectionUI("outbound");
-      enforceConsistentPatientName(currentPatientName);
 
       ehrGatewayPortal.classList.add("hidden");
       summaryView.classList.remove("hidden");
       startHipaaSessionTimer();
     }
 
-    async function loadSandboxPatientDirectly(issUrl, patientResource, fallbackClinical, lockedName) {
+    async function loadSandboxPatientDirectly(issUrl, patientResource, fallbackClinical) {
       isLiveFhir = true;
       currentFhirClient = null;
       window.activeMesaValleyPatient = null;
@@ -2539,8 +2497,8 @@
       try {
         currentPatientResource = patientResource;
         currentPatientId = patientResource.id;
-        const chosenName = lockedName || extractFhirPatientName(patientResource) || (fallbackClinical ? fallbackClinical.name : "Selected Patient");
-        enforceConsistentPatientName(chosenName);
+        currentPatientName = extractFhirPatientName(patientResource) || (fallbackClinical ? fallbackClinical.name : "Selected Patient");
+        document.getElementById("patient-identity").textContent = currentPatientName;
         assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
 
         const [allergyRes, condRes, medRes, immRes, obsRes] = await Promise.all([
@@ -2609,7 +2567,6 @@
           conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
 
         updateDirectionUI("outbound");
-        enforceConsistentPatientName(chosenName);
       } catch (err) {
         console.error("FHIR fetch error:", err);
         document.getElementById("patient-identity").textContent = "Error loading live FHIR resources. Check console for details.";
@@ -2671,7 +2628,6 @@
         }
       }
 
-      enforceConsistentPatientName(currentPatientName);
       refreshImmunizationsAndProblemsView();
       updatePharmacyPreviewList();
     }
@@ -2704,7 +2660,8 @@
         const patient = await client.patient.read();
         currentPatientResource = patient;
         currentPatientId = patient.id || client.patient.id || "fhir-patient";
-        enforceConsistentPatientName(extractFhirPatientName(patient) || "Selected Patient");
+        currentPatientName = extractFhirPatientName(patient) || "Selected Patient";
+        document.getElementById("patient-identity").textContent = currentPatientName;
         assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
 
         const allergyRes = await client.request(`AllergyIntolerance?patient=${client.patient.id}`);
@@ -3117,15 +3074,37 @@
       }
     }
 
-    // Option B: Route every health system and sandbox choice through the unified in-app gateway
+    // Event Listeners
     document.getElementById("btn-signin").addEventListener("click", () => {
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
-      const facilityName = selectedOption.getAttribute("data-name") || selectedOption.textContent.trim();
+      const facilityName = selectedOption.getAttribute("data-name");
       const networkKey = selectedOption.getAttribute("data-network") || "sandbox";
       const rawIss = facilitySelect.value;
       sessionStorage.setItem("selectedFacility", facilityName);
 
-      openUnifiedGateway(networkKey, rawIss, facilityName);
+      if (rawIss === "mesa_valley_custom") {
+        openUnifiedGateway(networkKey, rawIss, facilityName);
+        return;
+      }
+
+      const statusDiv = document.getElementById("health-status");
+      if (statusDiv) {
+        statusDiv.style.display = "block";
+        statusDiv.textContent =
+          "Starting patient sign-in... You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.";
+      }
+
+      const smartIss = rawIss.includes("/sim/")
+        ? rawIss
+        : "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir";
+
+      FHIR.oauth2.authorize({
+        iss: smartIss,
+        clientId: "cross_ehr_care_transition_app",
+        scope:
+          "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Condition.read patient/Immunization.read patient/DiagnosticReport.read patient/FamilyMemberHistory.read",
+        redirectUri: window.location.origin + window.location.pathname
+      });
     });
 
     document.getElementById("btn-health-check").addEventListener("click", async () => {
@@ -3138,7 +3117,7 @@
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Unified Practitioner Gateway, Alphabetical Name-Only Patient Directory, Scope Authorization & Dual SMART Health Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Unified Practitioner Gateway, Alphabetical Name-Only Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }

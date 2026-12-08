@@ -439,8 +439,76 @@
     }
 
     .labs-subbox h3 {
-      margin: 0 0 6px;
-      font-size: 0.98rem;
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: var(--primary);
+    }
+
+    /* Side-by-Side Two-Column Grid for Immunizations & Problems */
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .two-col-grid .card {
+      margin-bottom: 0;
+    }
+
+    /* Clean Clinical Tables */
+    .clinical-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    table.clinical-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    table.clinical-table thead th {
+      text-align: left;
+      padding: 9px 10px;
+      background: #f1f5f9;
+      color: #1e293b;
+      font-weight: 700;
+      border-bottom: 2px solid #cbd5e1;
+      white-space: nowrap;
+    }
+
+    table.clinical-table tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+      color: var(--text);
+    }
+
+    table.clinical-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.clinical-table tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .col-date {
+      white-space: nowrap;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      width: 120px;
+    }
+
+    .col-value {
+      white-space: nowrap;
+      font-weight: 600;
+      color: var(--primary-dark);
+    }
+
+    .col-primary {
+      font-weight: 600;
       color: var(--text);
     }
 
@@ -786,9 +854,9 @@
       </div>
 
       <div class="card">
-        <h2>Triage Vitals &amp; Encounter Tests / Labs</h2>
+        <h2>Triage Vitals &amp; Results</h2>
         <p class="desc" id="vitals-phase-note">
-          Showing encounter vitals and relevant diagnostic tests for the active handoff stage.
+          Showing encounter vitals and chronological diagnostic results for the active handoff stage.
         </p>
         <div id="vitals-grid" class="vitals-grid">
           <div class="vital-box">
@@ -814,18 +882,69 @@
         </div>
 
         <div class="labs-subbox">
-          <h3>Relevant Diagnostic Tests &amp; Recent Labs</h3>
-          <ul id="labs-list" class="clean-list">
-            <li>Checking diagnostic test and lab records...</li>
-          </ul>
+          <h3>Results (Chronological Order by Date)</h3>
+          <div class="clinical-table-wrap">
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Value</th>
+                  <th>Measurement</th>
+                </tr>
+              </thead>
+              <tbody id="results-table-body">
+                <tr>
+                  <td class="col-date">—</td>
+                  <td class="col-value">—</td>
+                  <td>Checking diagnostic test and lab records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <h2>Active &amp; Historical Problems</h2>
-        <ul id="problems-list" class="clean-list">
-          <li>Loading problem list...</li>
-        </ul>
+      <!-- SIDE-BY-SIDE IMMUNIZATIONS & PROBLEMS -->
+      <div class="two-col-grid">
+        <div class="card">
+          <h2>Immunizations</h2>
+          <div class="clinical-table-wrap">
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Vaccine</th>
+                </tr>
+              </thead>
+              <tbody id="immunizations-table-body">
+                <tr>
+                  <td class="col-date">—</td>
+                  <td>Loading immunizations...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Problems</h2>
+          <div class="clinical-table-wrap">
+            <table class="clinical-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Problem</th>
+                </tr>
+              </thead>
+              <tbody id="problems-table-body">
+                <tr>
+                  <td class="col-date">—</td>
+                  <td>Loading problems...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -992,6 +1111,170 @@
       return "";
     }
 
+    // ==========================================
+    // DATE NORMALIZATION & CHRONOLOGICAL SORTING
+    // ==========================================
+    function toSortableDateKey(dateStr) {
+      if (!dateStr) return "0000-00-00";
+      const parsed = new Date(dateStr);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.toISOString().slice(0, 10);
+      }
+      const isoMatch = String(dateStr).match(/\d{4}-\d{2}-\d{2}/);
+      if (isoMatch) return isoMatch[0];
+      return "0000-00-00";
+    }
+
+    function formatDisplayDate(dateStr) {
+      if (!dateStr) return "—";
+      const key = toSortableDateKey(dateStr);
+      if (key !== "0000-00-00") return key;
+      const d = new Date(dateStr);
+      if (!isNaN(d.getTime())) {
+        return d.toISOString().slice(0, 10);
+      }
+      return String(dateStr);
+    }
+
+    function compareDateDesc(a, b) {
+      const ka = toSortableDateKey(a.sortDate || a.date);
+      const kb = toSortableDateKey(b.sortDate || b.date);
+      if (ka === kb) return 0;
+      return kb.localeCompare(ka); // Newest date first in chronological order
+    }
+
+    // ==========================================
+    // IMMUNIZATIONS & PROBLEMS TABLE RENDERERS
+    // ==========================================
+    function getDeduplicatedSandboxImmunizations() {
+      const seen = new Map();
+
+      currentLiveImmunizations.forEach((imm, idx) => {
+        const vaccineName = (
+          imm.vaccineCode?.text ||
+          imm.vaccineCode?.coding?.[0]?.display ||
+          "Recorded Immunization"
+        ).trim();
+        const rawDate = imm.occurrenceDateTime || imm.occurrenceString || "";
+        const dateLabel = rawDate ? formatDisplayDate(rawDate) : "—";
+        const key = `${vaccineName.toLowerCase()}|${dateLabel}`;
+
+        if (!seen.has(key)) {
+          seen.set(key, {
+            id: imm.id || `imm-live-${idx + 1}`,
+            date: dateLabel,
+            sortDate: rawDate,
+            vaccine: vaccineName,
+            resource: imm
+          });
+        }
+      });
+
+      return Array.from(seen.values()).sort(compareDateDesc);
+    }
+
+    function renderImmunizationsTable(rows) {
+      const tbody = document.getElementById("immunizations-table-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td class="col-date">—</td><td>No immunization records documented.</td></tr>`;
+        return;
+      }
+
+      rows.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="col-date">${row.date || "—"}</td>
+          <td class="col-primary">${row.vaccine}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderProblemsTable(rows) {
+      const tbody = document.getElementById("problems-table-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td class="col-date">—</td><td>No active or historical problems recorded.</td></tr>`;
+        return;
+      }
+
+      rows.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="col-date">${row.date || "—"}</td>
+          <td class="col-primary">${row.problem}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderResultsTable(rows) {
+      const tbody = document.getElementById("results-table-body");
+      if (!tbody) return;
+      tbody.innerHTML = "";
+
+      const sortedRows = [...rows].sort(compareDateDesc);
+      if (!sortedRows.length) {
+        tbody.innerHTML = `<tr><td class="col-date">—</td><td class="col-value">—</td><td>No diagnostic test or lab records found.</td></tr>`;
+        return;
+      }
+
+      sortedRows.forEach(row => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="col-date">${row.date || "—"}</td>
+          <td class="col-value">${row.value || "—"}</td>
+          <td>${row.measurement}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function refreshImmunizationsAndProblemsView() {
+      if (!isLiveFhir && window.activeMesaValleyPatient) {
+        const mvPat = window.activeMesaValleyPatient;
+        const immRows = (
+          currentMode === "outbound"
+            ? (mvPat.outboundImmunizations || [])
+            : (mvPat.returnImmunizations || [])
+        ).slice().sort(compareDateDesc);
+        renderImmunizationsTable(immRows);
+
+        const probRows = (mvPat.problemRows || mvPat.problems.map(p => ({ date: "—", problem: p })))
+          .slice()
+          .sort(compareDateDesc);
+        renderProblemsTable(probRows);
+        return;
+      }
+
+      const dedupedImm = getDeduplicatedSandboxImmunizations();
+      renderImmunizationsTable(dedupedImm);
+
+      const seenCond = new Set();
+      const condRows = [];
+      currentLiveConditions.forEach(c => {
+        const label = (c.code?.text || c.code?.coding?.[0]?.display || "Recorded Condition").trim();
+        const rawDate = c.recordedDate || c.onsetDateTime || c.assertedDate || "";
+        const dateLabel = rawDate ? formatDisplayDate(rawDate) : "—";
+        const key = `${label.toLowerCase()}|${dateLabel}`;
+        if (!seenCond.has(key)) {
+          seenCond.add(key);
+          condRows.push({
+            date: dateLabel,
+            sortDate: rawDate,
+            problem: label
+          });
+        }
+      });
+      condRows.sort(compareDateDesc);
+      renderProblemsTable(condRows);
+    }
+
     // Fallback clinical directory entries used only when a sandbox returns unnamed/empty Patient rows
     const fallbackSandboxPatients = [
       {
@@ -1008,8 +1291,10 @@
           { name: "Atorvastatin 20 mg Oral Tablet", sig: "Take 1 tablet by mouth at bedtime", qty: 30, unit: "tablets", days: 30, refills: 3 }
         ],
         labs: [
-          "Basic Metabolic Panel: Sodium 140 mmol/L, Potassium 4.2 mmol/L, Creatinine 0.9 mg/dL",
-          "Lipid Panel: Total Cholesterol 194 mg/dL, LDL 108 mg/dL, HDL 58 mg/dL"
+          { date: "2026-10-12", value: "140 mmol/L", measurement: "Sodium [Moles/volume] in Serum or Plasma" },
+          { date: "2026-10-12", value: "4.2 mmol/L", measurement: "Potassium [Moles/volume] in Serum or Plasma" },
+          { date: "2026-10-12", value: "0.9 mg/dL", measurement: "Creatinine [Mass/volume] in Serum or Plasma" },
+          { date: "2026-08-04", value: "108 mg/dL", measurement: "Cholesterol in LDL [Mass/volume] in Serum or Plasma" }
         ]
       },
       {
@@ -1026,8 +1311,9 @@
           { name: "Losartan 50 mg Oral Tablet", sig: "Take 1 tablet by mouth once daily", qty: 30, unit: "tablets", days: 30, refills: 2 }
         ],
         labs: [
-          "Hemoglobin A1c: 6.8% (Target met)",
-          "Comprehensive Metabolic Panel: eGFR 78 mL/min/1.73m2, Fasting Glucose 118 mg/dL"
+          { date: "2026-10-15", value: "6.8 %", measurement: "Hemoglobin A1c/Hemoglobin.total in Blood" },
+          { date: "2026-10-15", value: "118 mg/dL", measurement: "Glucose [Mass/volume] in Serum or Plasma" },
+          { date: "2026-07-22", value: "78 mL/min", measurement: "Glomerular filtration rate/1.73 sq M.predicted" }
         ]
       },
       {
@@ -1044,8 +1330,8 @@
           { name: "Albuterol HFA 90 mcg Inhaler", sig: "Inhale 2 puffs every 4-6 hours as needed for shortness of breath", qty: 1, unit: "inhaler", days: 30, refills: 3 }
         ],
         labs: [
-          "Spirometry / Peak Flow Check: FEV1 86% predicted",
-          "Complete Blood Count: WBC 6.4 x10^3/uL, Eosinophils 2.1%"
+          { date: "2026-09-18", value: "86 %", measurement: "FEV1 predicted" },
+          { date: "2026-09-18", value: "6.4 x10^3/uL", measurement: "Leukocytes [#/volume] in Blood" }
         ]
       }
     ];
@@ -1147,15 +1433,8 @@
     }
 
     // ==========================================
-    // CONDITION-AWARE DYNAMIC VITALS & LABS FOR LIVE SANDBOX PATIENTS
+    // CONDITION-AWARE DYNAMIC VITALS & CHRONOLOGICAL LABS FOR LIVE SANDBOX PATIENTS
     // ==========================================
-    function formatDate(dateStr) {
-      if (!dateStr) return "Date not recorded";
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-    }
-
     function inferConditionProfileFromSandbox() {
       const condText = currentLiveConditions
         .map(r => (r.code?.text || r.code?.coding?.[0]?.display || "").toLowerCase())
@@ -1242,7 +1521,8 @@
       for (const r of currentLiveObservations) {
         const codes = (r.code?.coding || []).map(c => c.code);
         const label = r.code?.text || r.code?.coding?.[0]?.display || "";
-        const obsDate = formatDate(r.effectiveDateTime || r.issued);
+        const rawDate = r.effectiveDateTime || r.issued || "";
+        const obsDate = rawDate ? formatDisplayDate(rawDate) : "—";
 
         if (codes.includes("85354-9") || codes.includes("55284-4")) {
           const sys = r.component?.find(c => c.code?.coding?.some(x => x.code === "8480-6"))?.valueQuantity?.value;
@@ -1277,25 +1557,30 @@
           continue;
         }
 
-        const dedupKey = labelLower.replace(/\s+/g, " ").trim();
+        const dedupKey = `${labelLower.replace(/\s+/g, " ").trim()}|${obsDate}`;
         if (uniqueLabMap.has(dedupKey)) {
           continue;
         }
 
-        let valText = "";
+        let valText = "—";
         if (r.valueQuantity?.value !== undefined) {
           const cleanNum = formatCleanNumber(Number(r.valueQuantity.value), 1);
-          valText = `: ${cleanNum} ${r.valueQuantity.unit || ""}`.trimEnd();
+          valText = `${cleanNum} ${r.valueQuantity.unit || ""}`.trim();
         } else if (r.valueCodeableConcept?.text) {
-          valText = `: ${r.valueCodeableConcept.text}`;
+          valText = r.valueCodeableConcept.text;
         } else if (r.valueString) {
-          valText = `: ${r.valueString}`;
+          valText = r.valueString;
         }
 
-        uniqueLabMap.set(dedupKey, cleanObservationText(`${label}${valText} (${obsDate})`));
+        uniqueLabMap.set(dedupKey, {
+          date: obsDate,
+          sortDate: rawDate,
+          value: cleanObservationText(valText),
+          measurement: cleanObservationText(label)
+        });
       }
 
-      const dedupedLabs = Array.from(uniqueLabMap.values()).slice(0, 12);
+      const dedupedLabs = Array.from(uniqueLabMap.values()).sort(compareDateDesc).slice(0, 15);
 
       if (mode === "return") {
         const returnBp = bpVal === profile.bp ? "122/76 mmHg" : `${bpVal} (Post-care stabilized)`;
@@ -1307,15 +1592,25 @@
 
         const returnLabs = dedupedLabs.length
           ? [
-              ...dedupedLabs,
-              "Post-Discharge Follow-Up Panel — Ordered for receiving clinician review within 3–7 days"
+              {
+                date: "2026-12-08",
+                sortDate: "2026-12-08",
+                value: "Pending (3–7d)",
+                measurement: "Post-Discharge Follow-Up Panel — Ordered for receiving clinician review"
+              },
+              ...dedupedLabs
             ]
           : [
-              "Follow-Up Diagnostic Check — Ordered for receiving clinician review after discharge"
+              {
+                date: "2026-12-08",
+                sortDate: "2026-12-08",
+                value: "Ordered",
+                measurement: "Follow-Up Diagnostic Check — Ordered for receiving clinician review after discharge"
+              }
             ];
 
         return {
-          phaseNote: "Discharge / Return Handoff Vitals & Tests: Updated post-treatment vitals and diagnostic tests prior to returning to outpatient care.",
+          phaseNote: "Discharge / Return Handoff Vitals & Results: Updated post-treatment vitals and chronological diagnostic results prior to returning to outpatient care.",
           bp: { val: returnBp, date: "Discharge / Return Handoff" },
           hr: { val: returnHr, date: "Discharge / Return Handoff" },
           spo2: { val: returnSpo2, date: "Discharge / Return Handoff" },
@@ -1327,11 +1622,16 @@
       const outboundLabs = dedupedLabs.length
         ? dedupedLabs
         : [
-            "No additional standalone lab panels recorded for this patient in the sandbox"
+            {
+              date: "—",
+              sortDate: "0000-00-00",
+              value: "—",
+              measurement: "No additional standalone lab panels recorded for this patient in the sandbox"
+            }
           ];
 
       return {
-        phaseNote: "Outbound Transfer Vitals & Tests: Baseline/referral vitals and diagnostic results sent to the receiving care center.",
+        phaseNote: "Outbound Transfer Vitals & Results: Baseline/referral vitals and chronological diagnostic results sent to the receiving care center.",
         bp: { val: bpVal, date: bpDate },
         hr: { val: hrVal, date: hrDate },
         spo2: { val: spo2Val, date: spo2Date },
@@ -1502,26 +1802,45 @@
             outboundMedsHighlight: "Furosemide 20 mg Oral Tablet, Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
             returnMedsHighlight: "Furosemide 40 mg Oral Tablet (Doubled from 20 mg at Urban Cardiology Hub), Empagliflozin (Jardiance) 10 mg Oral Tablet, Metoprolol Succinate ER 50 mg Oral Tablet",
             conditionsHighlight: "Stage C Heart Failure — Acute Decompensation (dyspnea, bilateral +2 pitting edema, +5 lb gain in 48h); Type 2 Diabetes Mellitus; Stage 2 Hypertension",
+            outboundImmunizations: [
+              { date: "2026-10-02", vaccine: "Influenza Seasonal Vaccine (Quadrivalent) — completed" },
+              { date: "2025-03-14", vaccine: "Pneumococcal Conjugate Vaccine (PCV20) — completed" },
+              { date: "2022-08-21", vaccine: "Tdap Booster — completed" }
+            ],
+            returnImmunizations: [
+              { date: "2026-10-21", vaccine: "RSV Vaccine (Older Adult) — reviewed at discharge for outpatient follow-up" },
+              { date: "2026-10-02", vaccine: "Influenza Seasonal Vaccine (Quadrivalent) — completed" },
+              { date: "2025-03-14", vaccine: "Pneumococcal Conjugate Vaccine (PCV20) — completed" },
+              { date: "2022-08-21", vaccine: "Tdap Booster — completed" }
+            ],
+            problemRows: [
+              { date: "2026-10-18", problem: "Stage C Heart Failure — Acute Decompensation" },
+              { date: "2021-05-10", problem: "Type 2 Diabetes Mellitus" },
+              { date: "2019-09-03", problem: "Stage 2 Essential Hypertension" }
+            ],
             outboundVitals: {
-              phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute Decompensation prior to Cardiology transfer):",
-              bp: { val: "164/96 mmHg", date: "Oct 18, 2026 (Clinic Triage)" },
-              hr: { val: "98 bpm", date: "Oct 18, 2026 (Clinic Triage)" },
-              spo2: { val: "91% on room air", date: "Oct 18, 2026 (Clinic Triage)" },
-              weight: { val: "218.0 lbs (+5.0 lbs vs baseline)", date: "Oct 18, 2026 (Clinic Weigh-In)" },
+              phaseNote: "Outbound Transfer Vitals & Results (Mesa Valley Clinic — Acute Decompensation prior to Cardiology transfer):",
+              bp: { val: "164/96 mmHg", date: "2026-10-18 (Clinic Triage)" },
+              hr: { val: "98 bpm", date: "2026-10-18 (Clinic Triage)" },
+              spo2: { val: "91% on room air", date: "2026-10-18 (Clinic Triage)" },
+              weight: { val: "218.0 lbs (+5.0 lbs vs baseline)", date: "2026-10-18 (Clinic Weigh-In)" },
               labs: [
-                "BNP (B-type Natriuretic Peptide): 890 pg/mL (Elevated — volume overload)",
-                "Serum Potassium & Creatinine (BMP): K+ 4.1 mEq/L, Creatinine 1.3 mg/dL (Prior to diuretic adjustment)"
+                { date: "2026-10-18", value: "890 pg/mL", measurement: "BNP (B-type Natriuretic Peptide) — Elevated volume overload" },
+                { date: "2026-10-18", value: "4.1 mEq/L", measurement: "Potassium [Moles/volume] in Serum or Plasma (BMP)" },
+                { date: "2026-10-18", value: "1.3 mg/dL", measurement: "Creatinine [Mass/volume] in Serum or Plasma (BMP)" }
               ]
             },
             returnVitals: {
-              phaseNote: "Discharge / Return Vitals & Labs (Urban Cardiology Hub — Post-Diuresis Stabilization prior to Clinic Return):",
-              bp: { val: "128/78 mmHg", date: "Oct 21, 2026 (Discharge Triage)" },
-              hr: { val: "74 bpm", date: "Oct 21, 2026 (Discharge Triage)" },
-              spo2: { val: "97% on room air", date: "Oct 21, 2026 (Discharge Triage)" },
-              weight: { val: "211.0 lbs (-7.0 lbs diuresed)", date: "Oct 21, 2026 (Discharge Weigh-In)" },
+              phaseNote: "Discharge / Return Vitals & Results (Urban Cardiology Hub — Post-Diuresis Stabilization prior to Clinic Return):",
+              bp: { val: "128/78 mmHg", date: "2026-10-21 (Discharge Triage)" },
+              hr: { val: "74 bpm", date: "2026-10-21 (Discharge Triage)" },
+              spo2: { val: "97% on room air", date: "2026-10-21 (Discharge Triage)" },
+              weight: { val: "211.0 lbs (-7.0 lbs diuresed)", date: "2026-10-21 (Discharge Weigh-In)" },
               labs: [
-                "Repeat BNP at Discharge: 245 pg/mL (Improved following IV/oral diuresis)",
-                "Discharge BMP / Electrolytes: K+ 3.9 mEq/L, Creatinine 1.3 mg/dL — Recheck K+ & renal panel in 48–72h on Furosemide 40 mg"
+                { date: "2026-10-21", value: "245 pg/mL", measurement: "Repeat BNP at Discharge — Improved following IV/oral diuresis" },
+                { date: "2026-10-21", value: "3.9 mEq/L", measurement: "Discharge Potassium — Recheck K+ & renal panel in 48–72h on Furosemide 40 mg" },
+                { date: "2026-10-21", value: "1.3 mg/dL", measurement: "Discharge Creatinine [Mass/volume] in Serum or Plasma" },
+                { date: "2026-10-18", value: "890 pg/mL", measurement: "Admission BNP (B-type Natriuretic Peptide)" }
               ]
             },
             problems: [
@@ -1597,26 +1916,41 @@
             outboundMedsHighlight: "Tiotropium (Spiriva) 18 mcg Inhalation Capsule, Fluticasone-Salmeterol 250-50 mcg Diskus, Albuterol HFA Inhaler",
             returnMedsHighlight: "Prednisone 40 mg Oral Taper (New 5-Day Discharge Burst; pulse oximetry & pulmonary follow-up in 72h)",
             conditionsHighlight: "Severe COPD with Acute Hypercapnic Exacerbation (SpO2 86% on room air at clinic); Tobacco Dependence (Former Smoker); Osteopenia",
+            outboundImmunizations: [
+              { date: "2026-10-09", vaccine: "Influenza Seasonal Vaccine (High-Dose) — completed" },
+              { date: "2025-01-19", vaccine: "Pneumococcal Conjugate Vaccine (PCV20) — completed" },
+              { date: "2024-05-11", vaccine: "Recombinant Zoster Vaccine (Shingrix) — completed" }
+            ],
+            returnImmunizations: [
+              { date: "2026-10-09", vaccine: "Influenza Seasonal Vaccine (High-Dose) — completed" },
+              { date: "2025-01-19", vaccine: "Pneumococcal Conjugate Vaccine (PCV20) — completed" },
+              { date: "2024-05-11", vaccine: "Recombinant Zoster Vaccine (Shingrix) — completed" }
+            ],
+            problemRows: [
+              { date: "2026-11-28", problem: "Severe COPD — Acute Hypercapnic Exacerbation" },
+              { date: "2026-11-28", problem: "Acute Hypoxemia (Baseline SpO2 92% on room air)" },
+              { date: "2020-03-17", problem: "Essential Hypertension" }
+            ],
             outboundVitals: {
-              phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Acute COPD Exacerbation):",
-              bp: { val: "146/86 mmHg", date: "Nov 28, 2026 (Clinic Triage)" },
-              hr: { val: "104 bpm", date: "Nov 28, 2026 (Clinic Triage)" },
-              spo2: { val: "86% on room air", date: "Nov 28, 2026 (Clinic Triage — Hypoxemic)" },
-              weight: { val: "154.2 lbs", date: "Nov 28, 2026 (Clinic Weigh-In)" },
+              phaseNote: "Outbound Transfer Vitals & Results (Mesa Valley Clinic — Acute COPD Exacerbation):",
+              bp: { val: "146/86 mmHg", date: "2026-11-28 (Clinic Triage)" },
+              hr: { val: "104 bpm", date: "2026-11-28 (Clinic Triage)" },
+              spo2: { val: "86% on room air", date: "2026-11-28 (Clinic Triage — Hypoxemic)" },
+              weight: { val: "154.2 lbs", date: "2026-11-28 (Clinic Weigh-In)" },
               labs: [
-                "Pulse Oximetry & Peak Flow: SpO2 86% on room air (improved to 92% on 2L nasal cannula); Peak flow 52% predicted",
-                "Chest X-Ray (Clinic): Hyperinflated lung fields without focal lobar consolidation"
+                { date: "2026-11-28", value: "52 % predicted", measurement: "Peak Expiratory Flow Rate (Clinic Spirometry)" },
+                { date: "2026-11-28", value: "Hyperinflated", measurement: "Chest Radiograph — No focal lobar consolidation" }
               ]
             },
             returnVitals: {
-              phaseNote: "Discharge / Return Vitals & Labs (Urban Medical Center — Post-Bronchodilator & Steroid Stabilization):",
-              bp: { val: "128/78 mmHg", date: "Nov 30, 2026 (Discharge Triage)" },
-              hr: { val: "80 bpm", date: "Nov 30, 2026 (Discharge Triage)" },
-              spo2: { val: "94% on room air", date: "Nov 30, 2026 (Discharge Triage — Stabilized)" },
-              weight: { val: "154.5 lbs", date: "Nov 30, 2026 (Discharge Weigh-In)" },
+              phaseNote: "Discharge / Return Vitals & Results (Urban Medical Center — Post-Bronchodilator & Steroid Stabilization):",
+              bp: { val: "128/78 mmHg", date: "2026-11-30 (Discharge Triage)" },
+              hr: { val: "80 bpm", date: "2026-11-30 (Discharge Triage)" },
+              spo2: { val: "94% on room air", date: "2026-11-30 (Discharge Triage — Stabilized)" },
+              weight: { val: "154.5 lbs", date: "2026-11-30 (Discharge Weigh-In)" },
               labs: [
-                "Discharge Venous/Capillary Gas & SpO2: SpO2 94% on room air; mild compensated CO2 retention resolved to baseline",
-                "Discharge Follow-Up: Pulmonary clinic check & home pulse oximetry monitoring within 72 hours"
+                { date: "2026-11-30", value: "94% (Room Air)", measurement: "Discharge Pulse Oximetry & Capillary Gas — CO2 retention resolved to baseline" },
+                { date: "2026-11-28", value: "52 % predicted", measurement: "Admission Peak Expiratory Flow Rate (Clinic Spirometry)" }
               ]
             },
             problems: [
@@ -1686,26 +2020,44 @@
             outboundMedsHighlight: "Metformin HCl 1000 mg Oral Tablet BID, Glipizide ER 10 mg Oral Tablet, Lisinopril 20 mg Oral Tablet",
             returnMedsHighlight: "Insulin Glargine 22 Units SubQ Bedtime (New Discharge Insulin; Glipizide discontinued at Urban Center)",
             conditionsHighlight: "Uncontrolled Type 2 Diabetes Mellitus with Hyperglycemia (HbA1c 10.4%); Infected Right Plantar Diabetic Foot Ulcer; Stage 3a Chronic Kidney Disease",
+            outboundImmunizations: [
+              { date: "2026-10-14", vaccine: "Influenza Seasonal Vaccine (Quadrivalent) — completed" },
+              { date: "2024-07-08", vaccine: "Hepatitis B Vaccine Series — completed" },
+              { date: "2023-02-03", vaccine: "Tdap Booster — completed" }
+            ],
+            returnImmunizations: [
+              { date: "2026-10-14", vaccine: "Influenza Seasonal Vaccine (Quadrivalent) — completed" },
+              { date: "2024-07-08", vaccine: "Hepatitis B Vaccine Series — completed" },
+              { date: "2023-02-03", vaccine: "Tdap Booster — completed" }
+            ],
+            problemRows: [
+              { date: "2026-11-12", problem: "Infected Right Plantar Diabetic Foot Ulcer" },
+              { date: "2024-04-19", problem: "Stage 3a Chronic Kidney Disease (eGFR 52 mL/min)" },
+              { date: "2018-11-06", problem: "Type 2 Diabetes Mellitus with Hyperglycemia" }
+            ],
             outboundVitals: {
-              phaseNote: "Outbound Transfer Vitals & Labs (Mesa Valley Clinic — Prior to Wound & Endocrine Referral):",
-              bp: { val: "148/88 mmHg", date: "Nov 12, 2026 (Clinic Triage)" },
-              hr: { val: "92 bpm", date: "Nov 12, 2026 (Clinic Triage)" },
-              spo2: { val: "97% on room air", date: "Nov 12, 2026 (Clinic Triage)" },
-              weight: { val: "168.4 lbs", date: "Nov 12, 2026 (Clinic Weigh-In)" },
+              phaseNote: "Outbound Transfer Vitals & Results (Mesa Valley Clinic — Prior to Wound & Endocrine Referral):",
+              bp: { val: "148/88 mmHg", date: "2026-11-12 (Clinic Triage)" },
+              hr: { val: "92 bpm", date: "2026-11-12 (Clinic Triage)" },
+              spo2: { val: "97% on room air", date: "2026-11-12 (Clinic Triage)" },
+              weight: { val: "168.4 lbs", date: "2026-11-12 (Clinic Weigh-In)" },
               labs: [
-                "Point-of-Care Glucose & HbA1c: Random Glucose 286 mg/dL, HbA1c 10.4% (Uncontrolled T2DM)",
-                "Renal Function (eGFR): eGFR 52 mL/min (Stage 3a CKD — requires metformin dose check)"
+                { date: "2026-11-12", value: "286 mg/dL", measurement: "Point-of-Care Glucose [Mass/volume] in Blood" },
+                { date: "2026-11-12", value: "10.4 %", measurement: "Hemoglobin A1c/Hemoglobin.total in Blood" },
+                { date: "2026-11-12", value: "52 mL/min", measurement: "Glomerular filtration rate (eGFR — Stage 3a CKD)" }
               ]
             },
             returnVitals: {
-              phaseNote: "Discharge / Return Vitals & Labs (Urban Medical Center — Post-Wound Care & Insulin Initiation):",
-              bp: { val: "126/76 mmHg", date: "Nov 15, 2026 (Discharge Triage)" },
-              hr: { val: "78 bpm", date: "Nov 15, 2026 (Discharge Triage)" },
-              spo2: { val: "98% on room air", date: "Nov 15, 2026 (Discharge Triage)" },
-              weight: { val: "168.0 lbs", date: "Nov 15, 2026 (Discharge Weigh-In)" },
+              phaseNote: "Discharge / Return Vitals & Results (Urban Medical Center — Post-Wound Care & Insulin Initiation):",
+              bp: { val: "126/76 mmHg", date: "2026-11-15 (Discharge Triage)" },
+              hr: { val: "78 bpm", date: "2026-11-15 (Discharge Triage)" },
+              spo2: { val: "98% on room air", date: "2026-11-15 (Discharge Triage)" },
+              weight: { val: "168.0 lbs", date: "2026-11-15 (Discharge Weigh-In)" },
               labs: [
-                "Wound Swab Culture (Right Plantar Ulcer): MSSA sensitive to amoxicillin-clavulanate (Sulfa avoided)",
-                "Discharge Fasting Glucose & BMP: Fasting glucose trending 148 mg/dL; eGFR 51 mL/min — Daily fasting log requested"
+                { date: "2026-11-15", value: "148 mg/dL", measurement: "Discharge Fasting Glucose — Daily fasting log requested" },
+                { date: "2026-11-15", value: "51 mL/min", measurement: "Discharge Glomerular filtration rate (eGFR)" },
+                { date: "2026-11-14", value: "MSSA", measurement: "Wound Swab Culture (Right Plantar Ulcer) — Sensitive to amoxicillin-clavulanate" },
+                { date: "2026-11-12", value: "10.4 %", measurement: "Admission Hemoglobin A1c/Hemoglobin.total in Blood" }
               ]
             },
             problems: [
@@ -2119,7 +2471,6 @@
       document.getElementById("safety-allergies").textContent = pat.allergies;
       document.getElementById("safety-conditions").textContent = pat.conditionsHighlight;
 
-      renderList("problems-list", pat.problems);
       updateDirectionUI("outbound");
 
       ehrGatewayPortal.classList.add("hidden");
@@ -2197,11 +2548,13 @@
         }
 
         if (!currentLiveObservations.length && fallbackClinical?.labs?.length) {
-          currentLiveObservations = fallbackClinical.labs.map((labText, i) => ({
+          currentLiveObservations = fallbackClinical.labs.map((labItem, i) => ({
             resourceType: "Observation",
             id: `obs-lab-${currentPatientId}-${i + 1}`,
             status: "final",
-            code: { text: labText }
+            effectiveDateTime: labItem.date,
+            code: { text: labItem.measurement },
+            valueString: labItem.value
           }));
         }
 
@@ -2212,7 +2565,6 @@
         const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
         document.getElementById("safety-conditions").textContent =
           conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
-        renderList("problems-list", conditionLabels.length ? conditionLabels : ["No active or historical problems recorded in sandbox."]);
 
         updateDirectionUI("outbound");
       } catch (err) {
@@ -2231,7 +2583,7 @@
       document.getElementById("vital-spo2-date").textContent = data.spo2.date;
       document.getElementById("vital-weight").textContent = data.weight.val;
       document.getElementById("vital-weight-date").textContent = data.weight.date;
-      renderList("labs-list", data.labs);
+      renderResultsTable(data.labs);
     }
 
     // ==========================================
@@ -2276,6 +2628,7 @@
         }
       }
 
+      refreshImmunizationsAndProblemsView();
       updatePharmacyPreviewList();
     }
 
@@ -2322,7 +2675,6 @@
         const conditionLabels = [...new Set(currentLiveConditions.map(r => r.code?.text || r.code?.coding?.[0]?.display || "Recorded Condition"))];
         document.getElementById("safety-conditions").textContent =
           conditionLabels.length ? conditionLabels.slice(0, 3).join("; ") : "No active conditions recorded in sandbox";
-        renderList("problems-list", conditionLabels.length ? conditionLabels : ["No active or historical problems recorded in sandbox."]);
 
         const medRes = await client.request(`MedicationRequest?patient=${client.patient.id}`);
         currentLiveMeds = (medRes.entry || []).map(e => e.resource).filter(Boolean);
@@ -2441,6 +2793,10 @@
         const patientEntry = wrapEntry({ ...currentPatientResource });
         const activeMeds = currentMode === "outbound" ? mvPat.outboundMedsList : mvPat.returnMedsList;
         const activeVitals = currentMode === "outbound" ? mvPat.outboundVitals : mvPat.returnVitals;
+        const activeImmunizations = currentMode === "outbound"
+          ? (mvPat.outboundImmunizations || [])
+          : (mvPat.returnImmunizations || []);
+        const activeProblems = mvPat.problemRows || mvPat.problems.map(p => ({ date: "—", problem: p }));
 
         const medEntries = activeMeds.map((medText, i) => wrapEntry({
           resourceType: "MedicationRequest",
@@ -2460,12 +2816,22 @@
           patient: { reference: patientEntry.fullUrl }
         })];
 
-        const problemEntries = mvPat.problems.map((probText, i) => wrapEntry({
+        const problemEntries = activeProblems.map((probRow, i) => wrapEntry({
           resourceType: "Condition",
           id: `cond-${mvPat.id}-${i + 1}`,
           clinicalStatus: { coding: [{ system: "http://terminology.hl7.org/CodeSystem/condition-clinical", code: "active" }] },
-          code: { text: probText },
+          recordedDate: probRow.date !== "—" ? probRow.date : undefined,
+          code: { text: probRow.problem },
           subject: { reference: patientEntry.fullUrl }
+        }));
+
+        const immunizationEntries = activeImmunizations.map((immRow, i) => wrapEntry({
+          resourceType: "Immunization",
+          id: `imm-${mvPat.id}-${currentMode}-${i + 1}`,
+          status: "completed",
+          occurrenceDateTime: immRow.date !== "—" ? immRow.date : undefined,
+          vaccineCode: { text: immRow.vaccine },
+          patient: { reference: patientEntry.fullUrl }
         }));
 
         const resultEntries = [
@@ -2519,12 +2885,20 @@
             makeSection("Problems", "11450-4", problemEntries),
             makeSection("Allergies and intolerances", "48765-2", allergyEntries),
             makeSection("Medications", "10160-0", medEntries),
-            makeSection("Immunizations", "11369-6", []),
+            makeSection("Immunizations", "11369-6", immunizationEntries),
             makeSection("Results", "30954-2", resultEntries)
           ]
         };
 
-        const entries = [wrapEntry(composition), patientEntry, ...problemEntries, ...allergyEntries, ...medEntries, ...resultEntries];
+        const entries = [
+          wrapEntry(composition),
+          patientEntry,
+          ...problemEntries,
+          ...allergyEntries,
+          ...medEntries,
+          ...immunizationEntries,
+          ...resultEntries
+        ];
         return {
           resourceType: "Bundle",
           type: "document",
@@ -2553,7 +2927,7 @@
         medEntries = currentLiveMeds.map(m => wrapEntry({ ...m }));
       }
 
-      const immunizationEntries = currentLiveImmunizations.map(im => wrapEntry({ ...im }));
+      const immunizationEntries = getDeduplicatedSandboxImmunizations().map(item => wrapEntry({ ...item.resource }));
       const resultEntries = currentLiveObservations.map(o => wrapEntry({ ...o }));
 
       const composition = {

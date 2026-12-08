@@ -664,13 +664,13 @@
         <option value="mesa_valley_custom" data-network="mesa_valley" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-network="metro" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="metro" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
           Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox">
           Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir" data-network="urban" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="urban" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
           Urban Medical Center &amp; Cardiology Hub (Epic FHIR)
         </option>
       </select>
@@ -2702,13 +2702,27 @@
 
     // Event Listeners
     document.getElementById("btn-signin").addEventListener("click", () => {
-      const iss = facilitySelect.value;
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
       const facilityName = selectedOption.getAttribute("data-name");
       const networkKey = selectedOption.getAttribute("data-network") || "sandbox";
+      const rawIss = facilitySelect.value;
       sessionStorage.setItem("selectedFacility", facilityName);
 
-      openUnifiedGateway(networkKey, iss, facilityName);
+      if (rawIss === "mesa_valley_custom") {
+        openUnifiedGateway(networkKey, rawIss, facilityName);
+        return;
+      }
+
+      const smartIss = rawIss.includes("/sim/")
+        ? rawIss
+        : "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir";
+
+      FHIR.oauth2.authorize({
+        iss: smartIss,
+        clientId: "cross_ehr_care_transition_app",
+        scope: "launch/patient patient/*.read openid fhirUser",
+        redirectUri: window.location.origin + window.location.pathname
+      });
     });
 
     document.getElementById("btn-health-check").addEventListener("click", async () => {
@@ -2716,7 +2730,7 @@
       statusDiv.style.display = "block";
       statusDiv.textContent = "Checking FHIR R4 metadata endpoint...";
       const checkUrl = facilitySelect.value === "mesa_valley_custom"
-        ? "https://launch.smarthealthit.org/v/r4/sim/WzIsIiIsIiIsIkFVVE8iLDAsMCwwLCIiLCIiLCIiLCIiLCIiLCIiLCIiLDAsMSwiIl0/fhir/metadata"
+        ? "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir/metadata"
         : `${facilitySelect.value}/metadata`;
       try {
         const res = await fetch(checkUrl);
@@ -2766,11 +2780,17 @@
     });
 
     // Automatically check if returning from an external SMART on FHIR OAuth2 redirect
+    const authParams = new URLSearchParams(window.location.search);
+    const cameBackFromSmartAuth = authParams.has("code") || authParams.has("state") || authParams.has("error");
+
     if (!urlParams.has("error")) {
       FHIR.oauth2.ready()
         .then(client => loadLiveFhirData(client))
-        .catch(() => {
-          // Stay on health system selector screen
+        .catch(err => {
+          if (cameBackFromSmartAuth) {
+            errorBox.style.display = "block";
+            errorBox.textContent = `SMART Launch Error: ${(err && err.message) || String(err)}`;
+          }
         });
     }
   </script>

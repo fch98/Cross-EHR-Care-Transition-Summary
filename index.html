@@ -1017,6 +1017,7 @@
 
         <div class="btn-row">
           <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; Pharmacy e-Prescription QR + Links</button>
+          <button id="btn-switch-patient" class="btn-secondary" type="button">Switch Patient</button>
           <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
           <button id="btn-test-timeout" class="link-btn" type="button">Test 10s Tab Inactivity Logoff</button>
         </div>
@@ -3224,7 +3225,41 @@
         setTimeout(() => { btn.textContent = "Copy e-Prescription Viewer Link"; }, 2000);
       });
     });
+    document.getElementById("btn-switch-patient").addEventListener("click", async () => {
+      // Clear previously generated QR output so stale QRs aren't shown for the next patient
+      const shlBox = document.getElementById("shl-output");
+      const statusEl = document.getElementById("shl-gen-status");
+      if (shlBox) shlBox.classList.add("hidden");
+      if (statusEl) statusEl.classList.add("hidden");
+      currentSummaryViewerUrl = "";
+      currentRxViewerUrl = "";
 
+      // If launched via external SMART OAuth2 redirect, re-trigger the SMART patient picker
+      if (currentFhirClient) {
+        FHIR.oauth2.authorize({
+          iss: "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir",
+          clientId: "cross_ehr_care_transition_app",
+          scope:
+            "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Condition.read patient/Immunization.read patient/DiagnosticReport.read patient/FamilyMemberHistory.read",
+          redirectUri: window.location.origin + window.location.pathname
+        });
+        return;
+      }
+
+      // Otherwise return directly to the alphabetical patient directory for the current practitioner
+      summaryView.classList.add("hidden");
+      ehrGatewayPortal.classList.remove("hidden");
+      document.getElementById("gw-step-doctor").classList.add("hidden");
+      document.getElementById("gw-step-approve").classList.add("hidden");
+      document.getElementById("gw-step-patient").classList.remove("hidden");
+
+      if (!currentDirectoryPatients.length) {
+        await populateGatewayPatientsForDoctor(selectedDoctorKey || "dr_jenkins");
+      } else {
+        gwPatientSearch.value = "";
+        renderAlphabeticalPatientList("");
+      }
+    });
     document.getElementById("btn-switch-system").addEventListener("click", () => {
       executeHipaaLogoff("");
     });

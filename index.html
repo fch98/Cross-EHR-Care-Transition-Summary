@@ -2455,21 +2455,26 @@
         return;
       }
 
-      try {
-        const res = await fetch(`${activeGatewayIss}/Patient?_count=50`);
+     try {
+        const isHapiR4 = activeGatewayIss.includes("hapi.fhir.org/baseR4");
+        const queryUrl = isHapiR4
+          ? `${activeGatewayIss}/Patient?_id=1140019,1140021,1140022`
+          : `${activeGatewayIss}/Patient?_count=50`;
+
+        const res = await fetch(queryUrl);
         if (!res.ok) throw new Error(`FHIR server returned ${res.status}`);
         const bundle = await res.json();
         const seenNames = new Set();
         const entries = (bundle.entry || []).map(e => e.resource).filter(Boolean);
 
-        currentDirectoryPatients = [];
+        const uniquePatients = [];
         entries.forEach(p => {
           const displayName = extractFhirPatientName(p);
-          if (!displayName) return; // Skip unnamed entries instead of showing "Unnamed Patient"
-          const dedup = `${displayName.toLowerCase()}|${p.id}`;
-          if (!seenNames.has(dedup)) {
-            seenNames.add(dedup);
-            currentDirectoryPatients.push({
+          if (!displayName) return;
+          const nameKey = displayName.toLowerCase();
+          if (!seenNames.has(nameKey)) {
+            seenNames.add(nameKey);
+            uniquePatients.push({
               id: p.id,
               name: displayName,
               resource: p,
@@ -2478,6 +2483,23 @@
             });
           }
         });
+
+        // Partition distinct patient subsets per network & practitioner
+        if (isHapiR4) {
+          currentDirectoryPatients = uniquePatients;
+        } else {
+          const sliceOffsets = {
+            metro_doc_1: 0,
+            metro_doc_2: 6,
+            sb_doc_1: 12,
+            sb_doc_2: 18,
+            urban_doc_1: 24,
+            urban_doc_2: 30
+          };
+          const start = sliceOffsets[chosenDoc.key] ?? 0;
+          const sliced = uniquePatients.slice(start, start + 6);
+          currentDirectoryPatients = sliced.length ? sliced : uniquePatients.slice(0, 6);
+        }
 
         if (!currentDirectoryPatients.length) {
           applyFallbackDirectory();

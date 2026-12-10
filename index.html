@@ -3064,7 +3064,7 @@
       };
     }
 
-    async function hostOnVaxxLink(bundle, label) {
+    async function hostOnVaxxLink(bundle, label, shlPasscode = "") {
       const jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
       const keyBytes = crypto.getRandomValues(new Uint8Array(32));
       const key = base64url(keyBytes);
@@ -3139,14 +3139,16 @@
         const rxBundle = buildPharmacyTransferBundle();
 
         currentSummaryViewerUrl = await hostOnVaxxLink(
-          ipsBundle,
-          `International Patient Summary — ${currentPatientName} (${directionLabel})`
-        );
+        ipsBundle,
+        `International Patient Summary – ${currentPatientName} (${directionLabel})`,
+        shlPasscode
+      );
 
         currentRxViewerUrl = await hostOnVaxxLink(
-          rxBundle,
-          `e-Prescription Transfer → ${pharmacyShortName} (${currentPatientName})`
-        );
+        rxBundle,
+        `e-Prescription Transfer → ${pharmacyShortName} (${currentPatientName})`,
+        shlPasscode
+      );
 
         summaryQrContainer.innerHTML = "";
         new QRCode(summaryQrContainer, {

@@ -3293,7 +3293,24 @@
     document.getElementById("btn-test-timeout").addEventListener("click", () => {
       startHipaaSessionTimer(10);
     });
+    const shlRequirePasscodeEl = document.getElementById("shl-require-passcode");
+    const shlPasscodeRowEl = document.getElementById("shl-passcode-row");
+    const shlPasscodeInputEl = document.getElementById("shl-passcode-input");
+    const btnToggleShlPin = document.getElementById("btn-toggle-shl-pin");
 
+    if (shlRequirePasscodeEl && shlPasscodeRowEl) {
+      shlRequirePasscodeEl.addEventListener("change", () => {
+        shlPasscodeRowEl.style.display = shlRequirePasscodeEl.checked ? "flex" : "none";
+      });
+    }
+
+    if (btnToggleShlPin && shlPasscodeInputEl) {
+      btnToggleShlPin.addEventListener("click", () => {
+        const isMasked = shlPasscodeInputEl.type === "password";
+        shlPasscodeInputEl.type = isMasked ? "text" : "password";
+        btnToggleShlPin.textContent = isMasked ? "Hide PIN" : "Show PIN";
+      });
+    }
     // Automatically check if returning from an external SMART on FHIR OAuth2 redirect
     const authParams = new URLSearchParams(window.location.search);
     const cameBackFromSmartAuth =

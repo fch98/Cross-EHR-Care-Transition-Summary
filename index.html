@@ -3112,7 +3112,15 @@
       const shlBox = document.getElementById("shl-output");
       const summaryQrContainer = document.getElementById("qrcode-summary");
       const rxQrContainer = document.getElementById("qrcode-rx");
+      const requirePasscodeEl = document.getElementById("shl-require-passcode");
+    const passcodeInputEl = document.getElementById("shl-passcode-input");
+    const usePasscode = Boolean(requirePasscodeEl && requirePasscodeEl.checked);
+    const shlPasscode = usePasscode ? (passcodeInputEl ? passcodeInputEl.value.trim() : "") : "";
 
+    if (usePasscode && !shlPasscode) {
+      alert("Please enter a passcode/PIN or uncheck Require Passcode / PIN.");
+      return;
+    }
       btn.disabled = true;
       btn.textContent = "Encrypting & Hosting on SHL Server...";
       statusEl.classList.remove("hidden");

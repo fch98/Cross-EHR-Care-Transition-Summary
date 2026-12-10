@@ -3100,7 +3100,8 @@
       const payload = {
         url: `https://api.vaxx.link/api/shl/${shl.id}`,
         key: key,
-        label: label
+        label: label,
+        ...(shlPasscode ? { flag: "P" } : {})
       };
       const shlink = "shlink:/" + base64url(JSON.stringify(payload));
       return `https://viewer.tcpdev.org/shlink.html#${shlink}`;

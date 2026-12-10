@@ -1014,7 +1014,26 @@
           </div>
           <ul id="rx-transfer-preview" class="rx-preview-pill-list"></ul>
         </div>
-
+        <div style="margin-bottom: 12px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
+          <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #0f172a; cursor: pointer;">
+            <input id="shl-require-passcode" type="checkbox" checked />
+            <span>Require Passcode / PIN on QR Scan (HL7 SHL `P` Flag Safety Net)</span>
+          </label>
+          <div id="shl-passcode-row" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
+            <input
+              id="shl-passcode-input"
+              type="password"
+              value="4829"
+              maxlength="8"
+              placeholder="Enter 4–8 digit PIN"
+              style="padding: 6px 10px; border: 1px solid #94a3b8; border-radius: 6px; width: 160px; font-family: monospace;"
+            />
+            <button id="btn-toggle-shl-pin" class="btn-secondary" type="button" style="padding: 6px 10px;">Show PIN</button>
+            <span style="font-size: 0.82rem; color: #475569;">
+              Shared out-of-band by patient/clinic so recipients must enter the PIN before viewing.
+            </span>
+          </div>
+        </div>
         <div class="btn-row">
           <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; Pharmacy e-Prescription QR + Links</button>
           <button id="btn-switch-patient" class="btn-secondary" type="button">Switch Patient</button>

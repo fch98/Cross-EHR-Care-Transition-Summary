@@ -3231,8 +3231,9 @@
         iss: smartIss,
         clientId: "cross_ehr_care_transition_app",
         scope:
-          "openid fhirUser user/Practitioner.read user/Patient.read user/Observation.read user/AllergyIntolerance.read user/MedicationRequest.read user/Condition.read user/Immunization.read user/DiagnosticReport.read",
-        redirectUri: window.location.origin + window.location.pathname
+        "openid fhirUser launch/patient user/Practitioner.read user/Patient.read user/Observation.read user/AllergyIntolerance.read user/MedicationRequest.read user/Condition.read user/Immunization.read user/DiagnosticReport.read",
+      redirectUri: window.location.origin + window.location.pathname
+    });
       });
     });
 

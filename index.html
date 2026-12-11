@@ -3214,21 +3214,30 @@
       const rawIss = facilitySelect.value;
       sessionStorage.setItem("selectedFacility", facilityName);
 
-      const statusDiv = document.getElementById("health-status");
-      if (statusDiv) {
-        statusDiv.style.display = "block";
-        statusDiv.textContent = `Signing in to ${facilityName} practitioner gateway...`;
-      }
-
-      if (rawIss === "mesa_valley_custom") {
+if (rawIss === "mesa_valley_custom") {
         openUnifiedGateway(networkKey, rawIss, facilityName);
         return;
       }
 
-      const targetIss = rawIss || "https://hapi.fhir.org/baseR4";
-      openUnifiedGateway(networkKey, targetIss, facilityName);
-      return;
+      const statusDiv = document.getElementById("health-status");
+      if (statusDiv) {
+        statusDiv.style.display = "block";
+        statusDiv.textContent =
+          "Starting patient sign-in... You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.";
+      }
+
+      const smartIss = rawIss && rawIss.includes("/sim/")
+        ? rawIss
+        : "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir";
+
+      FHIR.oauth2.authorize({
+        iss: smartIss,
+        clientId: "cross_ehr_care_transition_app",
+        scope:
+          "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Condition.read patient/Immunization.read patient/DiagnosticReport.read",
+        redirectUri: window.location.origin + window.location.pathname
       });
+    });
       document.getElementById("btn-health-check").addEventListener("click", async () => {
       const statusDiv = document.getElementById("health-status");
       statusDiv.style.display = "block";

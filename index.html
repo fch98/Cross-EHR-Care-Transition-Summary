@@ -444,7 +444,7 @@
       color: var(--primary);
     }
 
-    /* Tabbed Clinical Chart Drawer */
+    /* Tabbed Clinical Chart Drawer (Option A) */
     .chart-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -739,11 +739,11 @@
     <div id="oauth-error-box" class="alert-box alert-red"></div>
     <div id="timeout-warning-box" class="alert-box alert-amber"></div>
 
-    <!-- STEP 1: HEALTH SYSTEM SELECTION SCREEN (FIRST SCREEN ON OPEN) -->
+    <!-- VIEW 1: HEALTH SYSTEM / SANDBOX LAUNCH SCREEN -->
     <section id="launch-view" class="card">
       <h2>Select Your Health System or FHIR Sandbox</h2>
       <p class="desc">
-        Start by choosing a health system below, then continue to practitioner login, patient selection, bidirectional care transition summaries, and SMART Health Link QR generation.
+        Choose a participating health system or the live SMART on FHIR R4 evaluation sandbox below (listed alphabetically), then sign in to launch the patient record, switch between outbound transfer and discharge return handoffs, and generate scannable SMART Health Link QR codes and shareable viewer links.
       </p>
 
       <label for="facility-select">Participating Health System</label>
@@ -751,13 +751,13 @@
         <option value="mesa_valley_custom" data-network="mesa_valley" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir" data-network="metro" data-name="Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="metro" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
           Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox">
           Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir" data-network="urban" data-name="Urban Medical Center &amp; Cardiology Hub (Epic FHIR)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="urban" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
           Urban Medical Center &amp; Cardiology Hub (Epic FHIR)
         </option>
       </select>
@@ -766,23 +766,23 @@
       </div>
 
       <div class="btn-row">
-        <button id="btn-signin" class="btn-primary" type="button">Continue to Practitioner &amp; Patient Directory</button>
+        <button id="btn-signin" class="btn-primary">Sign in to Patient Records</button>
         <button id="btn-health-check" class="link-btn" type="button">System health check</button>
       </div>
 
       <div id="health-status" class="health-status"></div>
     </section>
 
-    <!-- STEP 2: UNIFIED SMART ON FHIR GATEWAY (PRACTITIONER / ROLE -> PATIENT -> AUTHORIZE) -->
+    <!-- VIEW 1B: UNIFIED SMART ON FHIR GATEWAY (ALL HEALTH SYSTEMS) -->
     <section id="ehr-gateway-portal" class="card ehr-portal-box hidden">
       <div id="gateway-badge" class="ehr-badge">SMART on FHIR Gateway</div>
 
-      <!-- Step 2A: Practitioner & Role Login -->
+      <!-- Step 1: Practitioner Login Dropdown -->
       <div id="gw-step-doctor">
         <h2 id="gw-doctor-heading">Practitioner Login</h2>
-        <p class="desc">Select your attending clinician profile and role to access the patient directory.</p>
+        <p class="desc">Select your attending clinician profile to access the patient directory.</p>
 
-        <label for="gw-doctor-select">Practitioner &amp; Role</label>
+        <label for="gw-doctor-select">Practitioner</label>
         <select id="gw-doctor-select"></select>
 
         <label for="gw-doctor-pass">Password</label>
@@ -791,11 +791,11 @@
 
         <div class="btn-row">
           <button id="btn-gw-doctor-login" class="btn-green" type="button">Login</button>
-          <button id="btn-gw-back-home" class="btn-secondary" type="button">← Change Health System</button>
+          <button id="btn-gw-back-home" class="btn-secondary" type="button">Cancel</button>
         </div>
       </div>
 
-      <!-- Step 2B: Searchable Alphabetical Patient List -->
+      <!-- Step 2: Searchable Alphabetical Patient List (Names Only — Zero PHI) -->
       <div id="gw-step-patient" class="hidden">
         <h2>Select Patient</h2>
         <p class="desc" id="gw-doctor-subtitle">Select a patient name (A–Z) to request chart authorization:</p>
@@ -810,7 +810,7 @@
         </div>
       </div>
 
-      <!-- Step 2C: 6-Item SMART OAuth Scope Approval -->
+      <!-- Step 3: 6-Item SMART OAuth Scope Approval (Identical Across All Health Systems) -->
       <div id="gw-step-approve" class="hidden">
         <h2>Authorize App Launch</h2>
         <p class="desc">
@@ -831,7 +831,7 @@
       </div>
     </section>
 
-    <!-- STEP 3: CLINICAL HANDOFF SUMMARY -->
+    <!-- VIEW 2: CLINICAL HANDOFF SUMMARY -->
     <section id="summary-view" class="hidden">
       <div class="card direction-bar">
         <div>
@@ -923,7 +923,7 @@
         </div>
       </div>
 
-      <!-- TABBED CLINICAL CHART DRAWER -->
+      <!-- OPTION A: TABBED CLINICAL CHART DRAWER (MEDICATIONS, PROBLEMS, IMMUNIZATIONS) -->
       <div class="card">
         <h2>Care Transition Chart Details</h2>
         <p class="desc">
@@ -993,6 +993,7 @@
           Generates two role-scoped encrypted HL7 SMART Health Links (<code>api.vaxx.link</code> + <code>viewer.tcpdev.org/shlink.html</code>) following HIPAA Minimum Necessary principles: <strong>QR #1</strong> shares the full International Patient Summary (IPS) with the receiving clinician, while <strong>QR #2</strong> packages only actionable new/changed prescriptions, stop orders, dispensing quantities, and allergy alerts for the patient's local retail pharmacy.
         </p>
 
+        <!-- Patient-Specific Local Pharmacy Destination Selector -->
         <div class="pharmacy-routing-box">
           <h3>Destination Local Retail Pharmacy (For Cross-Network e-Prescription Transfer)</h3>
           <p style="margin: 0 0 10px; font-size: 0.84rem; color: #134e4a;">
@@ -1014,31 +1015,10 @@
           <ul id="rx-transfer-preview" class="rx-preview-pill-list"></ul>
         </div>
 
-        <div style="margin-bottom: 12px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc;">
-          <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: #0f172a; cursor: pointer;">
-            <input id="shl-require-passcode" type="checkbox" checked />
-            <span>Require Passcode / PIN on QR Scan (HL7 SHL `P` Flag Safety Net)</span>
-          </label>
-          <div id="shl-passcode-row" style="display: flex; align-items: center; gap: 8px; margin-top: 8px;">
-            <input
-              id="shl-passcode-input"
-              type="password"
-              value="4829"
-              maxlength="8"
-              placeholder="Enter 4–8 digit PIN"
-              style="padding: 6px 10px; border: 1px solid #94a3b8; border-radius: 6px; width: 160px; font-family: monospace; margin-bottom: 0;"
-            />
-            <button id="btn-toggle-shl-pin" class="btn-secondary" type="button" style="padding: 6px 10px;">Show PIN</button>
-            <span style="font-size: 0.82rem; color: #475569;">
-              Shared out-of-band by patient/clinic so recipients must enter the PIN before viewing.
-            </span>
-          </div>
-        </div>
-
         <div class="btn-row">
           <button id="btn-generate-shl" class="btn-primary" type="button">Generate IPS &amp; Pharmacy e-Prescription QR + Links</button>
           <button id="btn-switch-patient" class="btn-secondary" type="button">Switch Patient</button>
-          <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System</button>
+          <button id="btn-switch-system" class="btn-secondary" type="button">Switch Health System / Re-Launch</button>
           <button id="btn-test-timeout" class="link-btn" type="button">Test 10s Tab Inactivity Logoff</button>
         </div>
         <p style="margin-top: 10px; font-size: 0.85rem; color: #475569;">
@@ -1129,12 +1109,13 @@
     let currentLiveImmunizations = [];
     let currentLiveObservations = [];
 
+    // Gateway state for all health systems
     let activeGatewayNetwork = "mesa_valley";
     let activeGatewayIss = "";
     let activeGatewayFacilityName = "";
     let selectedDoctorKey = "";
     let selectedDoctorName = "";
-    let currentDirectoryPatients = [];
+    let currentDirectoryPatients = []; // { id, name, resource, mvPatient, fallbackClinical }
     let pendingSelectedPatient = null;
 
     function formatCleanNumber(num, decimals = 1) {
@@ -1167,22 +1148,9 @@
       return "";
     }
 
-    function extractFhirPractitionerName(pract) {
-      if (!pract || !Array.isArray(pract.name)) return "";
-      for (const nameObj of pract.name) {
-        if (!nameObj || typeof nameObj !== "object") continue;
-        const prefix = Array.isArray(nameObj.prefix) ? nameObj.prefix.filter(Boolean).join(" ") : "";
-        const given = Array.isArray(nameObj.given) ? nameObj.given.filter(Boolean).join(" ") : "";
-        const family = typeof nameObj.family === "string" ? nameObj.family.trim() : "";
-        const combined = `${prefix} ${given} ${family}`.trim();
-        if (combined) return combined;
-        if (typeof nameObj.text === "string" && nameObj.text.trim()) {
-          return nameObj.text.trim();
-        }
-      }
-      return "";
-    }
-
+    // ==========================================
+    // DATE NORMALIZATION & CHRONOLOGICAL SORTING
+    // ==========================================
     function toSortableDateKey(dateStr) {
       if (!dateStr) return "0000-00-00";
       const parsed = new Date(dateStr);
@@ -1209,9 +1177,12 @@
       const ka = toSortableDateKey(a.sortDate || a.date);
       const kb = toSortableDateKey(b.sortDate || b.date);
       if (ka === kb) return 0;
-      return kb.localeCompare(ka);
+      return kb.localeCompare(ka); // Newest date first in chronological order
     }
 
+    // ==========================================
+    // TABBED CLINICAL CHART DRAWER & TABLE RENDERERS (OPTION A)
+    // ==========================================
     function setActiveChartTab(tabName) {
       const buttons = document.querySelectorAll(".chart-tab-btn");
       const panels = {
@@ -1240,6 +1211,7 @@
 
     function getDeduplicatedSandboxImmunizations() {
       const seen = new Map();
+
       currentLiveImmunizations.forEach((imm, idx) => {
         const vaccineName = (
           imm.vaccineCode?.text ||
@@ -1260,6 +1232,7 @@
           });
         }
       });
+
       return Array.from(seen.values()).sort(compareDateDesc);
     }
 
@@ -1365,6 +1338,7 @@
       renderProblemsTable(condRows);
     }
 
+    // Fallback clinical directory entries used only when a sandbox returns unnamed/empty Patient rows
     const fallbackSandboxPatients = [
       {
         id: "sb-pat-amanda-brooks",
@@ -1425,6 +1399,9 @@
       }
     ];
 
+    // ==========================================
+    // PRACTITIONERS PER HEALTH SYSTEM NETWORK
+    // ==========================================
     const networkPractitioners = {
       mesa_valley: [
         { key: "dr_jenkins", name: "Dr. Sarah Jenkins, MD", specialty: "Rural Family & Internal Medicine" },
@@ -1444,6 +1421,9 @@
       ]
     };
 
+    // ==========================================
+    // PER-PATIENT & PER-NETWORK PHARMACY ASSIGNMENTS
+    // ==========================================
     const networkPharmacyPools = {
       mesa_valley: [
         "Hometown Community Pharmacy — 412 Main St (NCPDP: 4589210)",
@@ -1515,6 +1495,9 @@
       }
     }
 
+    // ==========================================
+    // CONDITION-AWARE DYNAMIC VITALS & CHRONOLOGICAL LABS FOR LIVE SANDBOX PATIENTS
+    // ==========================================
     function inferConditionProfileFromSandbox() {
       const condText = currentLiveConditions
         .map(r => (r.code?.text || r.code?.coding?.[0]?.display || "").toLowerCase())
@@ -1673,8 +1656,8 @@
         const returnLabs = dedupedLabs.length
           ? [
               {
-                date: new Date().toISOString().slice(0, 10),
-                sortDate: new Date().toISOString().slice(0, 10),
+                date: "2026-12-08",
+                sortDate: "2026-12-08",
                 value: "Pending (3–7d)",
                 measurement: "Post-Discharge Follow-Up Panel — Ordered for receiving clinician review"
               },
@@ -1682,8 +1665,8 @@
             ]
           : [
               {
-                date: new Date().toISOString().slice(0, 10),
-                sortDate: new Date().toISOString().slice(0, 10),
+                date: "2026-12-08",
+                sortDate: "2026-12-08",
                 value: "Ordered",
                 measurement: "Follow-Up Diagnostic Check — Ordered for receiving clinician review after discharge"
               }
@@ -1720,6 +1703,9 @@
       };
     }
 
+    // ==========================================
+    // LIVE SANDBOX BIDIRECTIONAL RECONCILIATION ENGINE
+    // ==========================================
     function getMedDisplayName(r) {
       return r.medicationCodeableConcept?.text
         || r.medicationCodeableConcept?.coding?.[0]?.display
@@ -1859,6 +1845,9 @@
       };
     }
 
+    // ==========================================
+    // MESA VALLEY CLINICIANS & PATIENTS ROSTER
+    // ==========================================
     const mesaValleyRoster = {
       dr_jenkins: {
         doctorName: "Dr. Sarah Jenkins, MD",
@@ -2288,6 +2277,9 @@
       errorBox.textContent = `SMART Authorization Notice: ${urlParams.get("error_description") || urlParams.get("error")}`;
     }
 
+    // ==========================================
+    // DESTINATION PHARMACY HELPERS
+    // ==========================================
     pharmacySelect.addEventListener("change", () => {
       if (pharmacySelect.value === "custom") {
         customPharmacyWrap.classList.remove("hidden");
@@ -2335,71 +2327,9 @@
     }
 
     // ==========================================
-    // PULL PRACTITIONERS, ROLES & PATIENTS FROM SMART R4
+    // UNIFIED GATEWAY PORTAL FLOW (ALL HEALTH SYSTEMS)
     // ==========================================
-    async function loadPractitionersAndRoles(networkKey, issUrl) {
-      const fallbackDocs = networkPractitioners[networkKey] || networkPractitioners.sandbox;
-      if (issUrl === "mesa_valley_custom") {
-        return fallbackDocs;
-      }
-
-      try {
-        const [practRes, roleRes] = await Promise.all([
-          fetch(`${issUrl}/Practitioner?_count=25`),
-          fetch(`${issUrl}/PractitionerRole?_count=25&_include=PractitionerRole:practitioner`)
-        ]);
-
-        const roleByPractId = new Map();
-        if (roleRes.ok) {
-          const roleBundle = await roleRes.json();
-          (roleBundle.entry || []).forEach(entry => {
-            const res = entry.resource;
-            if (!res || res.resourceType !== "PractitionerRole") return;
-            const roleText = res.code?.[0]?.text
-              || res.code?.[0]?.coding?.[0]?.display
-              || res.specialty?.[0]?.text
-              || res.specialty?.[0]?.coding?.[0]?.display
-              || "";
-            const ref = res.practitioner?.reference || "";
-            const pId = ref.split("/").pop();
-            if (pId && roleText) {
-              roleByPractId.set(pId, roleText);
-            }
-          });
-        }
-
-        if (practRes.ok) {
-          const practBundle = await practRes.json();
-          const liveDocs = [];
-          (practBundle.entry || []).forEach((entry, idx) => {
-            const p = entry.resource;
-            if (!p || p.resourceType !== "Practitioner") return;
-            const name = extractFhirPractitionerName(p);
-            if (!name) return;
-            const roleLabel = roleByPractId.get(p.id)
-              || p.qualification?.[0]?.code?.text
-              || p.qualification?.[0]?.code?.coding?.[0]?.display
-              || fallbackDocs[idx % fallbackDocs.length]?.specialty
-              || "Clinical Care Role";
-            liveDocs.push({
-              key: `fhir_pract_${p.id || idx}`,
-              name: name,
-              specialty: roleLabel
-            });
-          });
-
-          if (liveDocs.length) {
-            return liveDocs;
-          }
-        }
-      } catch (err) {
-        console.warn("Practitioner/PractitionerRole fetch fallback:", err);
-      }
-
-      return fallbackDocs;
-    }
-
-    async function openUnifiedGateway(networkKey, iss, facilityName) {
+    function openUnifiedGateway(networkKey, iss, facilityName) {
       activeGatewayNetwork = networkKey;
       activeGatewayIss = iss;
       activeGatewayFacilityName = facilityName;
@@ -2411,26 +2341,22 @@
       ehrGatewayPortal.classList.remove("hidden");
 
       const shortTitle = facilityName.split("(")[0].trim();
-      document.getElementById("gateway-badge").textContent = `${shortTitle} — SMART on FHIR R4`;
-      document.getElementById("gw-doctor-heading").textContent = `${shortTitle} Practitioner & Role Login`;
+      document.getElementById("gateway-badge").textContent = `${shortTitle} — SMART on FHIR Gateway`;
+      document.getElementById("gw-doctor-heading").textContent = `${shortTitle} Practitioner Login`;
 
       const docSelect = document.getElementById("gw-doctor-select");
-      docSelect.innerHTML = `<option value="">Loading practitioners & roles...</option>`;
+      docSelect.innerHTML = "";
+      const practitioners = networkPractitioners[networkKey] || networkPractitioners.sandbox;
+      practitioners.forEach(doc => {
+        const opt = document.createElement("option");
+        opt.value = doc.key;
+        opt.textContent = `${doc.name} — ${doc.specialty}`;
+        docSelect.appendChild(opt);
+      });
 
       document.getElementById("gw-step-doctor").classList.remove("hidden");
       document.getElementById("gw-step-patient").classList.add("hidden");
       document.getElementById("gw-step-approve").classList.add("hidden");
-
-      const docs = await loadPractitionersAndRoles(networkKey, iss);
-      docSelect.innerHTML = "";
-      docs.forEach(doc => {
-        const opt = document.createElement("option");
-        opt.value = doc.key;
-        opt.textContent = `${doc.name} — ${doc.specialty}`;
-        opt.dataset.docName = doc.name;
-        opt.dataset.docRole = doc.specialty;
-        docSelect.appendChild(opt);
-      });
     }
 
     function renderAlphabeticalPatientList(filterText = "") {
@@ -2450,6 +2376,7 @@
         return;
       }
 
+      // Strictly clean patient names only (zero prefixes, zero gender, zero age/PHI)
       sorted.forEach(item => {
         const li = document.createElement("li");
         li.className = "patient-pick-item";
@@ -2484,16 +2411,13 @@
     }
 
     async function populateGatewayPatientsForDoctor(docKey) {
-      const docSelect = document.getElementById("gw-doctor-select");
-      const chosenOption = docSelect.options[docSelect.selectedIndex];
-      const chosenName = chosenOption?.dataset?.docName || "Attending Clinician";
-      const chosenRole = chosenOption?.dataset?.docRole || "Clinical Care";
-
-      selectedDoctorKey = docKey;
-      selectedDoctorName = `${chosenName} (${chosenRole})`;
+      const practitioners = networkPractitioners[activeGatewayNetwork] || networkPractitioners.sandbox;
+      const chosenDoc = practitioners.find(d => d.key === docKey) || practitioners[0];
+      selectedDoctorKey = chosenDoc.key;
+      selectedDoctorName = chosenDoc.name;
 
       document.getElementById("gw-doctor-subtitle").textContent =
-        `Active Clinician & Role: ${chosenName} — ${chosenRole} — Select a patient name (A–Z):`;
+        `Attending Clinician: ${chosenDoc.name} (${chosenDoc.specialty}) — Select a patient name (A–Z):`;
       gwPatientSearch.value = "";
 
       const listEl = document.getElementById("gw-patient-list");
@@ -2522,7 +2446,7 @@
         currentDirectoryPatients = [];
         entries.forEach(p => {
           const displayName = extractFhirPatientName(p);
-          if (!displayName) return;
+          if (!displayName) return; // Skip unnamed entries instead of showing "Unnamed Patient"
           const dedup = `${displayName.toLowerCase()}|${p.id}`;
           if (!seenNames.has(dedup)) {
             seenNames.add(dedup);
@@ -2601,7 +2525,7 @@
         birthDate: pat.birthDate
       };
 
-      const facilityName = `Mesa Valley Rural Health Clinic — ${selectedDoctorName}`;
+      const facilityName = `Mesa Valley Rural Health Clinic (${selectedDoctorName})`;
       sessionStorage.setItem("selectedFacility", facilityName);
 
       activeFacilityLabel.textContent = `Connected: ${facilityName}`;
@@ -2626,7 +2550,7 @@
       warningBox.style.display = "none";
 
       const shortFacility = activeGatewayFacilityName.split("(")[0].trim();
-      const facilityLabel = `${shortFacility} — ${selectedDoctorName}`;
+      const facilityLabel = `${shortFacility} (${selectedDoctorName})`;
       sessionStorage.setItem("selectedFacility", facilityLabel);
       activeFacilityLabel.textContent = `Connected: ${facilityLabel}`;
 
@@ -2740,6 +2664,9 @@
       if (immBtn) immBtn.textContent = `Immunizations (${immCount})`;
     }
 
+    // ==========================================
+    // SHARED CLINICAL SUMMARY & DIRECTION LOGIC
+    // ==========================================
     function updateDirectionUI(mode) {
       currentMode = mode;
       const facilityName = sessionStorage.getItem("selectedFacility") || "Regional SMART on FHIR R4 Sandbox";
@@ -2749,7 +2676,7 @@
         btnOutbound.classList.add("active");
         btnReturn.classList.remove("active");
         transferBanner.classList.remove("return-mode");
-        transferBanner.innerHTML = `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging International Patient Summary (IPS) FHIR bundle, active conditions, allergies, and current medications into an interoperable transfer packet.`;
+        transferBanner.innerHTML = `<strong>OUTBOUND TRANSFER (${facilityName} → Receiving Care Center):</strong> Packaging International Patient Summary (IPS) FHIR bundle, active conditions, allergies, and baseline outpatient medications into an interoperable transfer packet.`;
 
         if (!isLiveFhir && mvPat) {
           document.getElementById("safety-meds").textContent = mvPat.outboundMedsHighlight;
@@ -2845,6 +2772,10 @@
       }
     }
 
+    // ==========================================
+    // ROLE-SCOPED IPS & PHARMACY E-PRESCRIPTION BUNDLES
+    // (Hosted on api.vaxx.link -> viewer.tcpdev.org/shlink.html)
+    // ==========================================
     function base64url(value) {
       const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
       let binary = "";
@@ -3114,7 +3045,7 @@
       };
     }
 
-    async function hostOnVaxxLink(bundle, label, shlPasscode = "") {
+    async function hostOnVaxxLink(bundle, label) {
       const jose = await import("https://cdn.jsdelivr.net/npm/jose@4.15.5/+esm");
       const keyBytes = crypto.getRandomValues(new Uint8Array(32));
       const key = base64url(keyBytes);
@@ -3150,8 +3081,7 @@
       const payload = {
         url: `https://api.vaxx.link/api/shl/${shl.id}`,
         key: key,
-        label: label,
-        ...(shlPasscode ? { flag: "P" } : {})
+        label: label
       };
       const shlink = "shlink:/" + base64url(JSON.stringify(payload));
       return `https://viewer.tcpdev.org/shlink.html#${shlink}`;
@@ -3163,15 +3093,6 @@
       const shlBox = document.getElementById("shl-output");
       const summaryQrContainer = document.getElementById("qrcode-summary");
       const rxQrContainer = document.getElementById("qrcode-rx");
-      const requirePasscodeEl = document.getElementById("shl-require-passcode");
-      const passcodeInputEl = document.getElementById("shl-passcode-input");
-      const usePasscode = Boolean(requirePasscodeEl && requirePasscodeEl.checked);
-      const shlPasscode = usePasscode ? (passcodeInputEl ? passcodeInputEl.value.trim() : "") : "";
-
-      if (usePasscode && !shlPasscode) {
-        alert("Please enter a passcode/PIN or uncheck Require Passcode / PIN.");
-        return;
-      }
 
       btn.disabled = true;
       btn.textContent = "Encrypting & Hosting on SHL Server...";
@@ -3191,14 +3112,12 @@
 
         currentSummaryViewerUrl = await hostOnVaxxLink(
           ipsBundle,
-          `International Patient Summary — ${currentPatientName} (${directionLabel})`,
-          shlPasscode
+          `International Patient Summary — ${currentPatientName} (${directionLabel})`
         );
 
         currentRxViewerUrl = await hostOnVaxxLink(
           rxBundle,
-          `e-Prescription Transfer → ${pharmacyShortName} (${currentPatientName})`,
-          shlPasscode
+          `e-Prescription Transfer → ${pharmacyShortName} (${currentPatientName})`
         );
 
         summaryQrContainer.innerHTML = "";
@@ -3235,14 +3154,37 @@
       }
     }
 
-    document.getElementById("btn-signin").addEventListener("click", async () => {
+    // Event Listeners
+    document.getElementById("btn-signin").addEventListener("click", () => {
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
       const facilityName = selectedOption.getAttribute("data-name");
       const networkKey = selectedOption.getAttribute("data-network") || "sandbox";
       const rawIss = facilitySelect.value;
       sessionStorage.setItem("selectedFacility", facilityName);
 
-      await openUnifiedGateway(networkKey, rawIss, facilityName);
+      if (rawIss === "mesa_valley_custom") {
+        openUnifiedGateway(networkKey, rawIss, facilityName);
+        return;
+      }
+
+      const statusDiv = document.getElementById("health-status");
+      if (statusDiv) {
+        statusDiv.style.display = "block";
+        statusDiv.textContent =
+          "Starting patient sign-in... You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.";
+      }
+
+      const smartIss = rawIss.includes("/sim/")
+        ? rawIss
+        : "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir";
+
+      FHIR.oauth2.authorize({
+        iss: smartIss,
+        clientId: "cross_ehr_care_transition_app",
+        scope:
+          "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Condition.read patient/Immunization.read patient/DiagnosticReport.read patient/FamilyMemberHistory.read",
+        redirectUri: window.location.origin + window.location.pathname
+      });
     });
 
     document.getElementById("btn-health-check").addEventListener("click", async () => {
@@ -3250,12 +3192,12 @@
       statusDiv.style.display = "block";
       statusDiv.textContent = "Checking FHIR R4 metadata endpoint...";
       const checkUrl = facilitySelect.value === "mesa_valley_custom"
-        ? "https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir/metadata"
+        ? "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir/metadata"
         : `${facilitySelect.value}/metadata`;
       try {
         const res = await fetch(checkUrl);
         if (res.ok) {
-          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Practitioner/Role Selection, Alphabetical Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — Unified Practitioner Gateway, Alphabetical Name-Only Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
         } else {
           statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
         }
@@ -3286,8 +3228,8 @@
         setTimeout(() => { btn.textContent = "Copy e-Prescription Viewer Link"; }, 2000);
       });
     });
-
     document.getElementById("btn-switch-patient").addEventListener("click", async () => {
+      // Clear previously generated QR output so stale QRs aren't shown for the next patient
       const shlBox = document.getElementById("shl-output");
       const statusEl = document.getElementById("shl-gen-status");
       if (shlBox) shlBox.classList.add("hidden");
@@ -3295,9 +3237,10 @@
       currentSummaryViewerUrl = "";
       currentRxViewerUrl = "";
 
+      // If launched via external SMART OAuth2 redirect, re-trigger the SMART patient picker
       if (currentFhirClient) {
         FHIR.oauth2.authorize({
-          iss: "https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir",
+          iss: "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir",
           clientId: "cross_ehr_care_transition_app",
           scope:
             "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Condition.read patient/Immunization.read patient/DiagnosticReport.read patient/FamilyMemberHistory.read",
@@ -3306,6 +3249,7 @@
         return;
       }
 
+      // Otherwise return directly to the alphabetical patient directory for the current practitioner
       summaryView.classList.add("hidden");
       ehrGatewayPortal.classList.remove("hidden");
       document.getElementById("gw-step-doctor").classList.add("hidden");
@@ -3319,7 +3263,6 @@
         renderAlphabeticalPatientList("");
       }
     });
-
     document.getElementById("btn-switch-system").addEventListener("click", () => {
       executeHipaaLogoff("");
     });
@@ -3332,25 +3275,7 @@
       startHipaaSessionTimer(10);
     });
 
-    const shlRequirePasscodeEl = document.getElementById("shl-require-passcode");
-    const shlPasscodeRowEl = document.getElementById("shl-passcode-row");
-    const shlPasscodeInputEl = document.getElementById("shl-passcode-input");
-    const btnToggleShlPin = document.getElementById("btn-toggle-shl-pin");
-
-    if (shlRequirePasscodeEl && shlPasscodeRowEl) {
-      shlRequirePasscodeEl.addEventListener("change", () => {
-        shlPasscodeRowEl.style.display = shlRequirePasscodeEl.checked ? "flex" : "none";
-      });
-    }
-
-    if (btnToggleShlPin && shlPasscodeInputEl) {
-      btnToggleShlPin.addEventListener("click", () => {
-        const isMasked = shlPasscodeInputEl.type === "password";
-        shlPasscodeInputEl.type = isMasked ? "text" : "password";
-        btnToggleShlPin.textContent = isMasked ? "Hide PIN" : "Show PIN";
-      });
-    }
-
+    // Automatically check if returning from an external SMART on FHIR OAuth2 redirect
     const authParams = new URLSearchParams(window.location.search);
     const cameBackFromSmartAuth =
       authParams.has("code") || authParams.has("state") || authParams.has("error");

@@ -3349,7 +3349,51 @@ if (rawIss === "mesa_valley_custom") {
 
     if (!urlParams.has("error")) {
       FHIR.oauth2.ready()
-        .then(client => loadLiveFhirData(client))
+        .then(async client => {
+          if (client.patient && client.patient.id) {
+            loadLiveFhirData(client);
+            return;
+          }
+          const bundle = await client.request("Patient?_count=50");
+          const entries = (bundle && bundle.entry) ? bundle.entry : [];
+          const portal = document.getElementById("ehr-gateway-portal");
+          const stepDoc = document.getElementById("gw-step-doctor");
+          const stepPat = document.getElementById("gw-step-patient");
+          const patSelect = document.getElementById("gw-patient-select");
+          const patBtn = document.getElementById("gw-btn-patient-load") || document.getElementById("btn-load-patient");
+
+          if (portal) portal.classList.remove("hidden");
+          if (stepDoc) stepDoc.classList.add("hidden");
+          if (stepPat) stepPat.classList.remove("hidden");
+
+          if (patSelect) {
+            patSelect.innerHTML = "";
+            entries.forEach(e => {
+              const p = e.resource;
+              if (!p || !p.id) return;
+              const nameObj = (p.name && p.name[0]) || {};
+              const fullName = [
+                ...(nameObj.given || []),
+                nameObj.family || ""
+              ].filter(Boolean).join(" ") || `Patient ${p.id}`;
+              const opt = document.createElement("option");
+              opt.value = p.id;
+              opt.textContent = `${fullName} (ID: ${p.id})`;
+              patSelect.appendChild(opt);
+            });
+          }
+
+          if (patBtn) {
+            patBtn.onclick = () => {
+              const chosenId = patSelect ? patSelect.value : "";
+              if (!chosenId) return;
+              if (portal) portal.classList.add("hidden");
+              loadLiveFhirData(client, chosenId);
+            };
+          } else if (entries[0] && entries[0].resource) {
+            loadLiveFhirData(client, entries[0].resource.id);
+          }
+        })
         .catch(err => {
           if (cameBackFromSmartAuth) {
             errorBox.style.display = "block";

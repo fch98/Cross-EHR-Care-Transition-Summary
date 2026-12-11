@@ -3219,11 +3219,11 @@ if (rawIss === "mesa_valley_custom") {
         return;
       }
 
-      const statusDiv = document.getElementById("health-status");
+ const statusDiv = document.getElementById("health-status");
       if (statusDiv) {
         statusDiv.style.display = "block";
         statusDiv.textContent =
-          "Starting patient sign-in... You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.";
+          "Starting practitioner sign-in... Redirecting to the official SMART Health IT Sandbox to select a provider, then returning to your app.";
       }
 
       const smartIss = rawIss && rawIss.includes("/sim/")
@@ -3234,7 +3234,7 @@ if (rawIss === "mesa_valley_custom") {
         iss: smartIss,
         clientId: "cross_ehr_care_transition_app",
         scope:
-          "launch/patient openid fhirUser patient/Patient.read patient/Observation.read patient/AllergyIntolerance.read patient/MedicationRequest.read patient/Condition.read patient/Immunization.read patient/DiagnosticReport.read",
+          "openid fhirUser user/Practitioner.read user/Patient.read user/Observation.read user/AllergyIntolerance.read user/MedicationRequest.read user/Condition.read user/Immunization.read user/DiagnosticReport.read",
         redirectUri: window.location.origin + window.location.pathname
       });
     });

@@ -2456,10 +2456,10 @@
       }
 
      try {
-        const isHapiR4 = activeGatewayIss.includes("hapi.fhir.org/baseR4");
-        const queryUrl = isHapiR4
-          ? `${activeGatewayIss}/Patient?_id=1140019,1140021,1140022`
-          : `${activeGatewayIss}/Patient?_count=50`;
+        const isMesaValley = activeGatewayNetwork === "mesa_valley" || activeGatewayIss === "mesa_valley_custom";
+        const queryUrl = isMesaValley
+          ? `https://hapi.fhir.org/baseR4/Patient?_id=1140019,1140021,1140022`
+          : `${activeGatewayIss}/Patient?_count=60`;
 
         const res = await fetch(queryUrl);
         if (!res.ok) throw new Error(`FHIR server returned ${res.status}`);
@@ -3214,9 +3214,20 @@
       const rawIss = facilitySelect.value;
       sessionStorage.setItem("selectedFacility", facilityName);
 
+      const statusDiv = document.getElementById("health-status");
+      if (statusDiv) {
+        statusDiv.style.display = "block";
+        statusDiv.textContent = `Signing in to ${facilityName} practitioner gateway...`;
+      }
+
       if (rawIss === "mesa_valley_custom") {
         openUnifiedGateway(networkKey, rawIss, facilityName);
         return;
+      }
+
+      const targetIss = rawIss || "https://hapi.fhir.org/baseR4";
+      openUnifiedGateway(networkKey, targetIss, facilityName);
+      return;
       }
 
       const statusDiv = document.getElementById("health-status");

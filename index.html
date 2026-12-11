@@ -751,10 +751,10 @@
         <option value="mesa_valley_custom" data-network="mesa_valley" data-name="Mesa Valley Rural Health Clinic (athenahealth FHIR)" selected>
           Mesa Valley Rural Health Clinic (athenahealth FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="metro" data-name="Metro Outpatient & Post-Acute Network (eClinicalWorks FHIR)">
+        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir" data-network="metro" data-name="Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)">
           Metro Outpatient &amp; Post-Acute Network (eClinicalWorks FHIR)
         </option>
-        <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox">
+       <option value="https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir" data-network="sandbox" data-name="Regional SMART on FHIR R4 Sandbox">
           Regional SMART on FHIR R4 Sandbox (Live HL7 Evaluation Server)
         </option>
         <option value="https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir" data-network="urban" data-name="Urban Medical Center & Cardiology Hub (Epic FHIR)">
@@ -3226,10 +3226,9 @@ if (rawIss === "mesa_valley_custom") {
           "Starting practitioner sign-in... Redirecting to the official SMART Health IT Sandbox to select a provider, then returning to your app.";
       }
 
-      const smartIss = rawIss && rawIss.includes("/sim/")
+  const smartIss = rawIss && rawIss.includes("/sim/eyJhIjoiMSJ9")
         ? rawIss
-        : "https://launch.smarthealthit.org/v/r4/sim/eyJrIjoiMSJ9/fhir";
-
+        : "https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir";
       FHIR.oauth2.authorize({
         iss: smartIss,
         clientId: "cross_ehr_care_transition_app",

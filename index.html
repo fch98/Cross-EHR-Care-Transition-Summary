@@ -2760,7 +2760,7 @@
       });
     }
 
-    async function loadLiveFhirData(client) {
+    async function loadLiveFhirData(client, overridePatientId = null) {
       isLiveFhir = true;
       currentFhirClient = client;
       window.activeMesaValleyPatient = null;
@@ -2775,9 +2775,12 @@
       startHipaaSessionTimer();
 
       try {
-        const patient = await client.patient.read();
+        const targetPatientId = overridePatientId || (client.patient && client.patient.id);
+        const patient = targetPatientId
+          ? await client.request(`Patient/${targetPatientId}`)
+          : await client.patient.read();
         currentPatientResource = patient;
-        currentPatientId = patient.id || client.patient.id || "fhir-patient";
+        currentPatientId = patient.id || targetPatientId || "fhir-patient";
         currentPatientName = extractFhirPatientName(patient) || "Selected Patient";
         document.getElementById("patient-identity").textContent = currentPatientName;
         assignPharmaciesForPatient(currentPatientName, currentPatientId, null);
@@ -3363,11 +3366,19 @@
       FHIR.oauth2.ready()
         .then(async client => {
           if (client.patient && client.patient.id) {
-            loadLiveFhirData(client);
+            await loadLiveFhirData(client, client.patient.id);
             return;
           }
+
           const bundle = await client.request("Patient?_count=50");
-          const entries = (bundle && bundle.entry) ? bundle.entry : [];
+          const entries = (bundle && bundle.entry ? bundle.entry : [])
+            .slice()
+            .sort((a, b) => {
+              const aName = extractFhirPatientName(a.resource || {}).toLowerCase();
+              const bName = extractFhirPatientName(b.resource || {}).toLowerCase();
+              return aName.localeCompare(bName);
+            });
+
           const portal = document.getElementById("ehr-gateway-portal");
           const stepDoc = document.getElementById("gw-step-doctor");
           const stepPat = document.getElementById("gw-step-patient");
@@ -3383,11 +3394,7 @@
             entries.forEach(e => {
               const p = e.resource;
               if (!p || !p.id) return;
-              const nameObj = (p.name && p.name[0]) || {};
-              const fullName = [
-                ...(nameObj.given || []),
-                nameObj.family || ""
-              ].filter(Boolean).join(" ") || `Patient ${p.id}`;
+              const fullName = extractFhirPatientName(p) || `Patient ${p.id}`;
               const opt = document.createElement("option");
               opt.value = p.id;
               opt.textContent = `${fullName} (ID: ${p.id})`;
@@ -3396,14 +3403,14 @@
           }
 
           if (patBtn) {
-            patBtn.onclick = () => {
+            patBtn.onclick = async () => {
               const chosenId = patSelect ? patSelect.value : "";
               if (!chosenId) return;
               if (portal) portal.classList.add("hidden");
-              loadLiveFhirData(client, chosenId);
+              await loadLiveFhirData(client, chosenId);
             };
-          } else if (entries[0] && entries[0].resource) {
-            loadLiveFhirData(client, entries[0].resource.id);
+          } else if (entries[0] && entries[0].resource && entries[0].resource.id) {
+            await loadLiveFhirData(client, entries[0].resource.id);
           }
         })
         .catch(err => {

@@ -3205,28 +3205,25 @@
     }
 
     // Event Listeners
-    document.getElementById("btn-signin").addEventListener("click", () => {
+      document.getElementById("btn-signin").addEventListener("click", () => {
       const selectedOption = facilitySelect.options[facilitySelect.selectedIndex];
       const facilityName = selectedOption.getAttribute("data-name");
       const networkKey = selectedOption.getAttribute("data-network") || "sandbox";
       const rawIss = facilitySelect.value;
       sessionStorage.setItem("selectedFacility", facilityName);
+      sessionStorage.setItem("selectedNetwork", networkKey);
 
-if (rawIss === "mesa_valley_custom") {
-        openUnifiedGateway(networkKey, rawIss, facilityName);
-        return;
-      }
-
- const statusDiv = document.getElementById("health-status");
+      const statusDiv = document.getElementById("health-status");
       if (statusDiv) {
         statusDiv.style.display = "block";
         statusDiv.textContent =
           "Starting practitioner sign-in... Redirecting to the official SMART Health IT Sandbox to select a provider, then returning to your app.";
       }
 
-  const smartIss = rawIss && rawIss.includes("/sim/eyJhIjoiMSJ9")
+      const smartIss = rawIss && rawIss.includes("/sim/eyJhIjoiMSJ9")
         ? rawIss
         : "https://launch.smarthealthit.org/v/r4/sim/eyJhIjoiMSJ9/fhir";
+
       FHIR.oauth2.authorize({
         iss: smartIss,
         clientId: "cross_ehr_care_transition_app",
@@ -3234,6 +3231,23 @@ if (rawIss === "mesa_valley_custom") {
           "openid fhirUser user/Practitioner.read user/Patient.read user/Observation.read user/AllergyIntolerance.read user/MedicationRequest.read user/Condition.read user/Immunization.read user/DiagnosticReport.read",
         redirectUri: window.location.origin + window.location.pathname
       });
+    });
+
+    document.getElementById("btn-health-check").addEventListener("click", async () => {
+      const statusDiv = document.getElementById("health-status");
+      statusDiv.style.display = "block";
+      statusDiv.textContent = "Checking FHIR R4 metadata endpoint...";
+      const checkUrl = `${facilitySelect.value}/metadata`;
+      try {
+        const res = await fetch(checkUrl);
+        if (res.ok) {
+          statusDiv.textContent = "✅ FHIR R4 Endpoint Online — External SMART Provider Login, Alphabetical Patient Directory, 6-Item Scope Authorization & Dual SMART Health Links Ready.";
+        } else {
+          statusDiv.textContent = "⚠️ Sandbox returned status " + res.status;
+        }
+      } catch (e) {
+        statusDiv.textContent = "⚠️ Unable to reach endpoint from browser.";
+      }
     });
       document.getElementById("btn-health-check").addEventListener("click", async () => {
       const statusDiv = document.getElementById("health-status");

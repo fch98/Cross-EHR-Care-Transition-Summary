@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cross-EHR Care Transition Summary</title>
+  <title>CareBridge Relay | Connecting Every Transition of Care</title>
   <!-- Official SMART on FHIR JavaScript Client -->
   <script src="https://cdn.jsdelivr.net/npm/fhirclient/build/fhir-client.js"></script>
   <!-- QR Code Generator for SMART Health Link -->
@@ -728,8 +728,8 @@
   <div class="container">
     <header>
       <div>
-        <h1>Cross-EHR Care Transition Summary</h1>
-        <p class="subtitle">SMART on FHIR Bidirectional Handoff (Referring Facility → Receiving Center &amp; Discharge → Follow-Up Care)</p>
+        <h1>CareBridge <span style="color: #0FA2B2;">Relay</span></h1>
+        <p class="subtitle">Connecting every transition of care.</p>
       </div>
       <div id="session-action-bar" class="btn-row hidden">
         <button id="btn-manual-logoff" class="btn-danger-outline" type="button" style="padding: 5px 10px; font-size: 0.78rem;">Log Off Now</button>
@@ -814,7 +814,7 @@
       <div id="gw-step-approve" class="hidden">
         <h2>Authorize App Launch</h2>
         <p class="desc">
-          <strong>Cross-EHR Care Transition Summary</strong> is requesting read-only SMART on FHIR permission for <strong id="gw-approve-patient-name">Selected Patient</strong>:
+          <strong>CareBridge Relay</strong> is requesting read-only SMART on FHIR permission for <strong id="gw-approve-patient-name">Selected Patient</strong>:
         </p>
         <ul class="scope-list">
           <li><strong>Patient demographics</strong> (<code>Patient</code>) — Read name, date of birth, and sex for chart identification</li>
@@ -2960,7 +2960,7 @@
           subject: { reference: patientEntry.fullUrl },
           date: nowIso,
           title: `International Patient Summary (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`,
-          author: [{ display: "Cross-EHR Care Transition Summary App" }],
+          author: [{ display: "CareBridge Relay" }],
           section: [
             makeSection("Problems", "11450-4", problemEntries),
             makeSection("Allergies and intolerances", "48765-2", allergyEntries),
@@ -3017,7 +3017,7 @@
         subject: { reference: patientEntry.fullUrl },
         date: nowIso,
         title: `International Patient Summary (${currentMode === "outbound" ? "Outbound Transfer" : "Discharge Return"})`,
-        author: [{ display: "Cross-EHR Care Transition Summary App" }],
+        author: [{ display: "CareBridge Relay" }],
         section: [
           makeSection("Problems", "11450-4", problemEntries),
           makeSection("Allergies and intolerances", "48765-2", allergyEntries),
